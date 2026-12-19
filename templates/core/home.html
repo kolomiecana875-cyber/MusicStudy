@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MusicStudy</title>
-  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=vinyl-spin-speed-2">
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-interface-system-1">
 </head>
 <body
   data-user-id="{{ request.user.pk }}"
@@ -237,6 +237,7 @@
               <div class="vinyl" id="featuredVinyl">
                 <span id="featuredVinylCenter" aria-hidden="true">●</span>
                 <img id="featuredRecordImage" alt="" hidden>
+                <span class="vinyl-spindle" aria-hidden="true"></span>
               </div>
             </div>
             <div class="featured-info">
@@ -253,6 +254,7 @@
                 <option value="">Треки ще не додані</option>
               </select>
               <div class="album-player-controls">
+                <button type="button" id="toggleTrackShuffle" class="player-shuffle" aria-label="Увімкнути Random" title="Випадковий порядок" aria-pressed="false" disabled>🔀</button>
                 <button type="button" id="previousTrack" aria-label="Попередній трек" disabled>◀|</button>
                 <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" disabled>▶</button>
                 <button type="button" id="nextTrack" aria-label="Наступний трек" disabled>|▶</button>
@@ -328,6 +330,6 @@
   </dialog>
 
   {{ request.user.pk|json_script:"skillup-user-id" }}
-  <script src="{% static 'core/js/app.js' %}?v=album-audio-player-1"></script>
+  <script src="{% static 'core/js/app.js' %}?v=collection-player-seek-spin-2"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ import json
 import logging
 import mimetypes
 import random
+import re
 from json import JSONDecodeError
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
@@ -14,7 +15,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.http import FileResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -542,7 +543,60 @@ def album_track_audio(request, track_id):
         return JsonResponse({"error": "Аудіофайл недоступний у твоїй колекції."}, status=404)
 
     content_type = mimetypes.guess_type(track.audio_file.name)[0] or "application/octet-stream"
-    response = FileResponse(track.audio_file.open("rb"), content_type=content_type)
+    file_size = track.audio_file.size
+    requested_range = request.headers.get("Range", "").strip()
+    range_match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested_range, re.IGNORECASE)
+    byte_range = None
+    unsatisfiable_range = False
+
+    if range_match:
+        range_start, range_end = range_match.groups()
+        if range_start:
+            start = int(range_start)
+            end = min(int(range_end), file_size - 1) if range_end else file_size - 1
+            if start >= file_size or end < start:
+                unsatisfiable_range = True
+            else:
+                byte_range = (start, end)
+        elif range_end:
+            suffix_length = int(range_end)
+            if suffix_length == 0 or file_size == 0:
+                unsatisfiable_range = True
+            else:
+                byte_range = (max(0, file_size - suffix_length), file_size - 1)
+
+    if unsatisfiable_range:
+        response = HttpResponse(status=416)
+        response["Content-Range"] = f"bytes */{file_size}"
+    elif byte_range:
+        start, end = byte_range
+        length = end - start + 1
+        audio_file = track.audio_file.open("rb")
+        audio_file.seek(start)
+
+        def stream_range():
+            remaining = length
+            try:
+                while remaining:
+                    chunk = audio_file.read(min(64 * 1024, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+                    yield chunk
+            finally:
+                audio_file.close()
+
+        response = StreamingHttpResponse(
+            stream_range(),
+            status=206,
+            content_type=content_type,
+        )
+        response["Content-Range"] = f"bytes {start}-{end}/{file_size}"
+        response["Content-Length"] = str(length)
+    else:
+        response = FileResponse(track.audio_file.open("rb"), content_type=content_type)
+
+    response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response

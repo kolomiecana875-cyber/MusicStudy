@@ -650,7 +650,8 @@ class MusicChatApiTests(TestCase):
         self.assertContains(response, "Підбір треків за настроєм, жанром і вайбом")
         self.assertContains(response, 'id="toggleMusicChat"', html=False)
         self.assertContains(response, 'data-music-chat-api="/api/music-chat/"', html=False)
-        self.assertContains(response, "app.js?v=album-audio-player-1", html=False)
+        self.assertContains(response, "styles.css?v=tasks-interface-system-1", html=False)
+        self.assertContains(response, "app.js?v=collection-player-seek-spin-2", html=False)
         self.assertNotContains(response, "комплектуючі")
 
     def test_chat_requires_login(self):
@@ -753,8 +754,26 @@ class AlbumTrackTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "audio/mpeg")
         self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(response["Accept-Ranges"], "bytes")
         self.assertEqual(b"".join(response.streaming_content), b"test audio data")
         response.close()
+
+        range_response = self.client.get(
+            collection[0]["tracks"][0]["audio_url"],
+            HTTP_RANGE="bytes=2-5",
+        )
+        self.assertEqual(range_response.status_code, 206)
+        self.assertEqual(range_response["Content-Range"], "bytes 2-5/15")
+        self.assertEqual(range_response["Content-Length"], "4")
+        self.assertEqual(b"".join(range_response.streaming_content), b"st a")
+        range_response.close()
+
+        unsatisfiable_response = self.client.get(
+            collection[0]["tracks"][0]["audio_url"],
+            HTTP_RANGE="bytes=15-",
+        )
+        self.assertEqual(unsatisfiable_response.status_code, 416)
+        self.assertEqual(unsatisfiable_response["Content-Range"], "bytes */15")
 
         self.client.force_login(self.other_user)
         self.assertEqual(

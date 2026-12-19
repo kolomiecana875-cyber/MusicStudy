@@ -624,11 +624,18 @@ async function tearAndOpenPack() {
 const albumAudio = document.getElementById("albumAudio");
 const albumTrackSelect = document.getElementById("albumTrackSelect");
 const trackProgress = document.getElementById("trackProgress");
+const shuffleTrackButton = document.getElementById("toggleTrackShuffle");
 const previousTrackButton = document.getElementById("previousTrack");
 const nextTrackButton = document.getElementById("nextTrack");
 const playTrackButton = document.getElementById("toggleTrackPlayback");
 let selectedAlbumTracks = [];
 let selectedTrackIndex = -1;
+let shuffleMode = false;
+let shuffleQueue = [];
+let playedTrackIndexes = new Set();
+let albumCycleComplete = false;
+let isSeekingTrack = false;
+albumAudio.loop = false;
 
 function collectionItemKey(album) {
   const earnedId = album.user_reward_id || album.userRewardId;
@@ -648,29 +655,90 @@ function currentAlbumTrack() {
   return selectedAlbumTracks[selectedTrackIndex] || null;
 }
 
+function playableTrackIndexes() {
+  return selectedAlbumTracks
+    .map((track, index) => track.audio_url ? index : -1)
+    .filter(index => index >= 0);
+}
+
+function shuffledIndexes(indexes) {
+  const shuffled = [...indexes];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function resetShuffleQueue(excludedIndex = selectedTrackIndex) {
+  shuffleQueue = shuffledIndexes(
+    playableTrackIndexes().filter(index =>
+      index !== excludedIndex && !playedTrackIndexes.has(index)
+    )
+  );
+}
+
+function updateShuffleButton() {
+  shuffleTrackButton.setAttribute("aria-pressed", String(shuffleMode));
+  shuffleTrackButton.setAttribute(
+    "aria-label",
+    shuffleMode ? "Вимкнути Random" : "Увімкнути Random"
+  );
+  shuffleTrackButton.title = shuffleMode ? "Random увімкнено" : "Random";
+}
+
 function updatePlayerControls() {
-  const playableCount = selectedAlbumTracks.filter(track => track.audio_url).length;
+  const playableIndexes = playableTrackIndexes();
   const hasAudio = Boolean(currentAlbumTrack()?.audio_url);
-  previousTrackButton.disabled = playableCount < 2;
-  nextTrackButton.disabled = playableCount < 2;
+  previousTrackButton.disabled = shuffleMode ||
+    !playableIndexes.some(index => index < selectedTrackIndex);
+  nextTrackButton.disabled = shuffleMode
+    ? shuffleQueue.length === 0
+    : !playableIndexes.some(index => index > selectedTrackIndex);
+  shuffleTrackButton.disabled = playableIndexes.length < 2;
   playTrackButton.disabled = !hasAudio;
-  trackProgress.disabled = !hasAudio || !Number.isFinite(albumAudio.duration);
+  trackProgress.disabled = !hasAudio || !Number.isFinite(albumAudio.duration) || albumAudio.duration <= 0;
   const isPlaying = !albumAudio.paused && !albumAudio.ended;
   playTrackButton.textContent = isPlaying ? "Ⅱ" : "▶";
   playTrackButton.setAttribute("aria-label", isPlaying ? "Пауза" : "Відтворити");
   document.getElementById("featuredVinyl").classList.toggle("is-playing", isPlaying);
+  updateShuffleButton();
 }
 
 function updateTrackProgress() {
   const duration = Number.isFinite(albumAudio.duration) ? albumAudio.duration : 0;
+  const currentTime = Number.isFinite(albumAudio.currentTime) ? albumAudio.currentTime : 0;
   trackProgress.max = String(duration);
-  trackProgress.value = String(Number.isFinite(albumAudio.currentTime) ? albumAudio.currentTime : 0);
-  document.getElementById("trackCurrentTime").textContent = formatTrackTime(albumAudio.currentTime);
+  if (isSeekingTrack) {
+    document.getElementById("trackCurrentTime").textContent =
+      formatTrackTime(Number(trackProgress.value));
+  } else {
+    trackProgress.value = String(duration > 0 ? Math.min(currentTime, duration) : currentTime);
+    document.getElementById("trackCurrentTime").textContent = formatTrackTime(currentTime);
+  }
   document.getElementById("trackDuration").textContent = duration ? formatTrackTime(duration) : "--:--";
   updatePlayerControls();
 }
 
+function startNewAlbumCycle() {
+  const playableIndexes = playableTrackIndexes();
+  if (!playableIndexes.length) return false;
+
+  albumCycleComplete = false;
+  playedTrackIndexes.clear();
+  if (shuffleMode) {
+    shuffleQueue = shuffledIndexes(playableIndexes);
+    const firstIndex = shuffleQueue.shift();
+    setAlbumTrack(firstIndex, false, true);
+  } else {
+    shuffleQueue = [];
+    setAlbumTrack(playableIndexes[0], false, true);
+  }
+  return true;
+}
+
 async function playCurrentTrack() {
+  if (albumCycleComplete && !startNewAlbumCycle()) return;
   const track = currentAlbumTrack();
   if (!track?.audio_url) {
     document.getElementById("albumPlayerStatus").textContent =
@@ -679,7 +747,8 @@ async function playCurrentTrack() {
   }
   try {
     await albumAudio.play();
-    document.getElementById("albumPlayerStatus").textContent = `Відтворюється: ${track.title}`;
+    document.getElementById("albumPlayerStatus").textContent =
+      `Відтворюється: ${track.title}${shuffleMode ? " · Random" : ""}`;
   } catch (error) {
     document.getElementById("albumPlayerStatus").textContent =
       "Не вдалося почати відтворення. Натисни Play ще раз або перевір аудіофайл.";
@@ -687,10 +756,16 @@ async function playCurrentTrack() {
   }
 }
 
-function setAlbumTrack(index, autoplay = false) {
+function setAlbumTrack(index, autoplay = false, preserveShuffleQueue = false) {
   const track = selectedAlbumTracks[index];
   if (!track) return;
   selectedTrackIndex = index;
+  albumCycleComplete = false;
+  if (!preserveShuffleQueue) {
+    playedTrackIndexes.clear();
+    if (shuffleMode) resetShuffleQueue(index);
+    else shuffleQueue = [];
+  }
   albumAudio.pause();
   albumAudio.removeAttribute("src");
   albumAudio.load();
@@ -718,6 +793,9 @@ function setAlbumTrack(index, autoplay = false) {
 
 function setupAlbumPlayer(album, autoplay = false) {
   selectedAlbumTracks = Array.isArray(album.tracks) ? album.tracks : [];
+  shuffleQueue = [];
+  playedTrackIndexes.clear();
+  albumCycleComplete = false;
   albumTrackSelect.replaceChildren();
   if (!selectedAlbumTracks.length) {
     const option = document.createElement("option");
@@ -759,6 +837,9 @@ function setupAlbumPlayer(album, autoplay = false) {
 function clearAlbumPlayer() {
   selectedAlbumTracks = [];
   selectedTrackIndex = -1;
+  shuffleQueue = [];
+  playedTrackIndexes.clear();
+  albumCycleComplete = false;
   albumAudio.pause();
   albumAudio.removeAttribute("src");
   albumAudio.load();
@@ -778,25 +859,72 @@ function clearAlbumPlayer() {
   updatePlayerControls();
 }
 
-function moveToPlayableTrack(direction) {
-  const playableIndexes = selectedAlbumTracks
-    .map((track, index) => track.audio_url ? index : -1)
-    .filter(index => index >= 0);
-  if (playableIndexes.length < 2) return;
-  const currentPosition = playableIndexes.indexOf(selectedTrackIndex);
-  const nextPosition = (currentPosition + direction + playableIndexes.length) % playableIndexes.length;
-  setAlbumTrack(playableIndexes[nextPosition], true);
+function nextPlayableTrackIndex() {
+  if (shuffleMode) return shuffleQueue.shift() ?? -1;
+
+  return playableTrackIndexes().find(index => index > selectedTrackIndex) ?? -1;
+}
+
+function moveToNextTrack(autoAdvance = false) {
+  const nextIndex = nextPlayableTrackIndex();
+  if (nextIndex >= 0) setAlbumTrack(nextIndex, true, true);
+  else if (autoAdvance) finishAlbumCycle();
+}
+
+function moveToPreviousTrack() {
+  if (shuffleMode) return;
+  const previousIndex = [...playableTrackIndexes()]
+    .reverse()
+    .find(index => index < selectedTrackIndex);
+  if (previousIndex !== undefined) setAlbumTrack(previousIndex, true);
+}
+
+function finishAlbumCycle() {
+  albumCycleComplete = true;
+  albumAudio.pause();
+  document.getElementById("albumPlayerStatus").textContent =
+    "Усі треки з аудіо завершено. Натисни Play, щоб почати нове коло.";
+  updateTrackProgress();
+}
+
+function seekTrackFromProgress() {
+  const duration = albumAudio.duration;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+
+  const targetTime = Math.max(0, Math.min(Number(trackProgress.value), duration));
+  trackProgress.value = String(targetTime);
+  document.getElementById("trackCurrentTime").textContent = formatTrackTime(targetTime);
+  if (!isSeekingTrack) albumAudio.currentTime = targetTime;
+}
+
+function finishTrackSeeking() {
+  if (!isSeekingTrack) return;
+  seekTrackFromProgress();
+  isSeekingTrack = false;
+  albumAudio.currentTime = Number(trackProgress.value);
 }
 
 albumTrackSelect.addEventListener("change", () => {
   const trackIndex = Number(albumTrackSelect.value);
+  if (!Number.isInteger(trackIndex) || !selectedAlbumTracks[trackIndex]) return;
   setAlbumTrack(trackIndex, Boolean(selectedAlbumTracks[trackIndex]?.audio_url));
 });
-previousTrackButton.addEventListener("click", () => moveToPlayableTrack(-1));
-nextTrackButton.addEventListener("click", () => moveToPlayableTrack(1));
+previousTrackButton.addEventListener("click", moveToPreviousTrack);
+nextTrackButton.addEventListener("click", () => moveToNextTrack());
 playTrackButton.addEventListener("click", () => {
   if (albumAudio.paused) playCurrentTrack();
   else albumAudio.pause();
+});
+shuffleTrackButton.addEventListener("click", () => {
+  shuffleMode = !shuffleMode;
+  if (shuffleMode) resetShuffleQueue();
+  else shuffleQueue = [];
+  updatePlayerControls();
+  if (!albumCycleComplete && currentAlbumTrack()) {
+    document.getElementById("albumPlayerStatus").textContent = shuffleMode
+      ? "Random увімкнено: треки з аудіо відтворюються без повторів у цьому колі."
+      : "Увімкнено звичайний порядок відтворення.";
+  }
 });
 document.getElementById("toggleTrackMute").addEventListener("click", event => {
   albumAudio.muted = !albumAudio.muted;
@@ -804,23 +932,34 @@ document.getElementById("toggleTrackMute").addEventListener("click", event => {
   event.currentTarget.setAttribute("aria-pressed", String(albumAudio.muted));
   event.currentTarget.setAttribute("aria-label", albumAudio.muted ? "Увімкнути звук" : "Вимкнути звук");
 });
-trackProgress.addEventListener("input", () => {
-  if (Number.isFinite(albumAudio.duration)) {
-    albumAudio.currentTime = Number(trackProgress.value);
-  }
+trackProgress.addEventListener("pointerdown", () => {
+  isSeekingTrack = true;
 });
+trackProgress.addEventListener("touchstart", () => {
+  isSeekingTrack = true;
+});
+trackProgress.addEventListener("input", seekTrackFromProgress);
+trackProgress.addEventListener("change", () => {
+  if (isSeekingTrack) finishTrackSeeking();
+  else seekTrackFromProgress();
+});
+document.addEventListener("pointerup", finishTrackSeeking);
+document.addEventListener("pointercancel", finishTrackSeeking);
+document.addEventListener("touchend", finishTrackSeeking);
+document.addEventListener("touchcancel", finishTrackSeeking);
 albumAudio.addEventListener("loadedmetadata", updateTrackProgress);
+albumAudio.addEventListener("durationchange", updateTrackProgress);
 albumAudio.addEventListener("timeupdate", updateTrackProgress);
-albumAudio.addEventListener("play", updatePlayerControls);
-albumAudio.addEventListener("pause", updatePlayerControls);
-albumAudio.addEventListener("ended", () => {
-  const playableCount = selectedAlbumTracks.filter(track => track.audio_url).length;
-  if (playableCount > 1) moveToPlayableTrack(1);
-  else {
-    document.getElementById("albumPlayerStatus").textContent = "Трек завершено.";
-    updatePlayerControls();
+albumAudio.addEventListener("play", () => {
+  if (selectedTrackIndex >= 0) {
+    playedTrackIndexes.add(selectedTrackIndex);
+    shuffleQueue = shuffleQueue.filter(index => index !== selectedTrackIndex);
   }
+  updatePlayerControls();
 });
+albumAudio.addEventListener("pause", updatePlayerControls);
+albumAudio.addEventListener("seeked", updateTrackProgress);
+albumAudio.addEventListener("ended", () => moveToNextTrack(true));
 albumAudio.addEventListener("error", () => {
   if (currentAlbumTrack()?.audio_url) {
     document.getElementById("albumPlayerStatus").textContent =
