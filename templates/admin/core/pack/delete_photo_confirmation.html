@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main" class="pack-photo-delete-confirmation">
+  <h1>Видалити фото з паку?</h1>
+  <p>Фото буде видалено з паку «{{ pack.name }}» і з колекцій користувачів.</p>
+  <div class="pack-photo-delete-preview">
+    {% if photo.image %}
+      <img src="{{ photo.image.url }}" alt="{{ photo.caption }}">
+    {% endif %}
+    <strong>{{ photo.caption|default:"Фото без підпису" }}</strong>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="pack-photo-delete-actions">
+      <button type="submit" class="pack-photo-delete-confirm">Так, видалити фото</button>
+      <a href="{{ cancel_url }}">Скасувати</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

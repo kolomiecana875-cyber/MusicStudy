@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | MusicStudy{% endblock %}
+
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}" aria-label="MusicStudy Admin">
+      <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
+    </a>
+  </div>
+{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'core/css/admin.css' %}?v=delete-album-track-1">
+{% endblock %}
+
+{% block nav-global %}
+{% if has_permission %}
+  <nav class="skillup-admin-nav" aria-label="Розділи адмінки">
+    <a
+      class="skillup-admin-tab{% if request.resolver_match.url_name == 'core_pack_changelist' or request.resolver_match.url_name == 'core_pack_add' or request.resolver_match.url_name == 'core_pack_change' %} active{% endif %}"
+      href="{% url 'admin:core_pack_changelist' %}">Паки</a>
+    <a
+      class="skillup-admin-tab{% if request.resolver_match.url_name == 'core_packphoto_changelist' or request.resolver_match.url_name == 'core_packphoto_change' or request.resolver_match.url_name == 'core_packphoto_add' %} active{% endif %}"
+      href="{% url 'admin:core_packphoto_changelist' %}">Усі фото</a>
+    <a
+      class="skillup-admin-tab{% if request.resolver_match.url_name == 'core_albumtrack_changelist' or request.resolver_match.url_name == 'core_albumtrack_change' or request.resolver_match.url_name == 'core_albumtrack_add' %} active{% endif %}"
+      href="{% url 'admin:core_albumtrack_changelist' %}">Треки</a>
+  </nav>
+{% endif %}
+{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}

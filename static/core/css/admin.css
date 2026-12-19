@@ -1,0 +1,279 @@
+.skillup-admin-home {
+  max-width: 1050px;
+  margin: 0 auto;
+}
+
+.skillup-admin-home > h1 {
+  margin-bottom: 8px;
+}
+
+.skillup-admin-intro {
+  margin: 0 0 24px;
+  color: var(--body-quiet-color, #666);
+}
+
+.skillup-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+}
+
+.skillup-admin-card {
+  padding: 22px;
+  border: 1px solid var(--hairline-color, #ddd);
+  border-radius: 10px;
+  background: var(--darkened-bg, #f8f8f8);
+}
+
+.skillup-admin-card h2 {
+  margin: 0 0 10px;
+}
+
+.skillup-admin-steps {
+  margin: 0 0 18px;
+  padding-left: 22px;
+  color: var(--body-quiet-color, #666);
+}
+
+.skillup-admin-steps li + li {
+  margin-top: 8px;
+}
+
+.skillup-admin-card-actions {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.skillup-admin-card-actions > a:not(.button) {
+  padding: 4px 0;
+}
+
+.skillup-admin-nav {
+  display: flex;
+  flex: 0 0 100%;
+  gap: 8px;
+  padding: 0 20px 10px;
+}
+
+.skillup-admin-tab {
+  padding: 9px 16px;
+  border: 1px solid rgba(180, 77, 255, .24);
+  border-radius: 8px;
+  color: #d7c1e3;
+  background: rgba(180, 77, 255, .06);
+  text-decoration: none;
+}
+
+.skillup-admin-tab:hover,
+.skillup-admin-tab.active {
+  color: #fff;
+  background: rgba(180, 77, 255, .2);
+}
+
+#header {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+#site-name img {
+  display: block;
+  width: min(180px, 42vw);
+  max-height: 70px;
+  object-fit: contain;
+}
+
+.pack-admin-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.pack-delete-link {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid #ba4b5a;
+  border-radius: 6px;
+  color: #a12636 !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.pack-delete-link:hover {
+  color: #fff !important;
+  background: #a12636;
+}
+
+.pack-photo-delete-link {
+  display: inline-block;
+  padding: 7px 10px;
+  border: 1px solid #ba4b5a;
+  border-radius: 6px;
+  color: #a12636 !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.pack-photo-delete-link:hover,
+.pack-photo-delete-confirm:hover {
+  color: #fff !important;
+  background: #a12636;
+}
+
+.pack-photo-track-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid rgba(180, 77, 255, .55);
+  border-radius: 6px;
+  color: #7d31ac !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.pack-photo-track-link:hover {
+  color: #fff !important;
+  background: #7d31ac;
+}
+
+.pack-photo-track-hint {
+  display: inline-block;
+  max-width: 170px;
+  color: var(--body-quiet-color, #666);
+  white-space: normal;
+}
+
+.album-track-delete-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border: 1px solid #ba4b5a;
+  border-radius: 6px;
+  color: #a12636 !important;
+  font-weight: 600;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+
+.album-track-delete-link:hover {
+  color: #fff !important;
+  background: #a12636;
+}
+
+.album-track-delete-confirmation {
+  max-width: 720px;
+}
+
+.album-track-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#tracks-group .add-row a {
+  font-weight: 700;
+}
+
+.pack-photo-delete-confirmation {
+  max-width: 620px;
+}
+
+.pack-photo-delete-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0;
+  padding: 14px;
+  border: 1px solid var(--hairline-color, #ddd);
+  border-radius: 8px;
+}
+
+.pack-photo-delete-preview img {
+  width: 96px;
+  height: 96px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.pack-photo-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.pack-photo-delete-confirm {
+  padding: 9px 14px;
+  border: 1px solid #a12636;
+  border-radius: 6px;
+  color: #fff;
+  background: #ba4b5a;
+  cursor: pointer;
+}
+
+.pack-contents-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pack-contents-status {
+  margin: 14px 0 0;
+  color: var(--body-quiet-color, #666);
+}
+
+.pack-content-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  max-width: 760px;
+  padding: 10px;
+  border: 1px solid var(--hairline-color, #ddd);
+  border-radius: 8px;
+  background: var(--darkened-bg, #f8f8f8);
+}
+
+.pack-content-preview {
+  width: 76px;
+  height: 76px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.pack-content-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pack-content-fields label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.pack-content-fields input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.submit-row input[name="_continue"],
+.submit-row input[name="_addanother"] {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  .skillup-admin-card { padding: 16px; }
+  .skillup-admin-nav { padding: 0 12px 10px; }
+  .skillup-admin-tab { padding: 8px 12px; }
+  .pack-content-row { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
+  .pack-content-preview { width: 56px; height: 56px; }
+  .pack-content-fields { grid-template-columns: minmax(0, 1fr); }
+}

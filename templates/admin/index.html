@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main" class="skillup-admin-home">
+  <h1>Керування MusicStudy</h1>
+  <p class="skillup-admin-intro">Створюйте паки та платівки, додавайте до кожної потрібні треки й аудіофайли.</p>
+
+  <div class="skillup-admin-grid">
+    <section class="skillup-admin-card">
+      <h2>Паки</h2>
+      <ol class="skillup-admin-steps">
+        <li>Натисніть «Створити пак».</li>
+        <li>Додайте назву, обкладинку, опис і ціну.</li>
+        <li>У поле «Додати багато фото одразу» виберіть всі фото й натисніть Зберегти.</li>
+      </ol>
+      <div class="skillup-admin-card-actions">
+        <a class="button" href="{% url 'admin:core_pack_add' %}">＋ Створити пак</a>
+        <a href="{% url 'admin:core_pack_changelist' %}">Керувати наявними паками</a>
+      </div>
+    </section>
+    <section class="skillup-admin-card">
+      <h2>Усі фото</h2>
+      <p>Знайдіть фото за назвою пака або підписом і змініть їх.</p>
+      <a class="button" href="{% url 'admin:core_packphoto_changelist' %}">Відкрити всі фото</a>
+    </section>
+    <section class="skillup-admin-card">
+      <h2>Треки</h2>
+      <p>Переглядайте, шукайте та редагуйте пісні для будь-якої пластинки.</p>
+      <a class="button" href="{% url 'admin:core_albumtrack_changelist' %}">Керувати треками</a>
+    </section>
+  </div>
+</div>
+{% endblock %}

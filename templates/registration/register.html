@@ -1,0 +1,32 @@
+{% load static %}
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Реєстрація · MusicStudy</title>
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="auth-brand" href="{% url 'login' %}" aria-label="MusicStudy">
+      <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
+    </a>
+    <h1>Створи свій простір</h1>
+    <p class="auth-intro">Твій прогрес і фото зберігатимуться окремо в акаунті.</p>
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      {% for field in form %}
+        <label class="auth-field" for="{{ field.id_for_label }}">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
+          {% if field.errors %}<span class="auth-errors">{{ field.errors }}</span>{% endif %}
+        </label>
+      {% endfor %}
+      <button class="auth-submit" type="submit">Створити акаунт</button>
+    </form>
+    <p class="auth-switch">Вже маєш акаунт? <a href="{% url 'login' %}">Увійти</a></p>
+  </main>
+</body>
+</html>

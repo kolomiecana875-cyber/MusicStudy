@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main" class="album-track-delete-confirmation">
+  <h1>Видалити пісню?</h1>
+  <p>
+    Пісню <strong>{{ track.title }}</strong>{% if track.artist %} — {{ track.artist }}{% endif %}
+    буде видалено з пластинки <strong>{{ album_label }}</strong>.
+  </p>
+  <p>Пластинка та її обкладинка залишаться на місці.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="submit-row album-track-delete-actions">
+      <input type="submit" class="deletelink" value="Так, видалити пісню">
+      <a class="button cancel-link" href="{{ cancel_url }}">Скасувати</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

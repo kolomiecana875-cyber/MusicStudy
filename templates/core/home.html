@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  {% load static %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MusicStudy</title>
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=vinyl-spin-speed-2">
+</head>
+<body
+  data-user-id="{{ request.user.pk }}"
+  data-packs-api="{% url 'packs' %}"
+  data-user-rewards-api="{% url 'opened-pack-photos' %}"
+  data-progress-api="{% url 'user-progress' %}"
+  data-progress-initialize-api="{% url 'initialize-user-progress' %}"
+  data-tasks-api="{% url 'create-user-task' %}"
+  data-music-chat-api="{% url 'music-chat' %}">
+  <form id="csrfForm" hidden>{% csrf_token %}</form>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="brand" data-page="home" aria-label="На головну">
+        <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
+      </button>
+      <nav class="nav" aria-label="Головна навігація">
+        <button class="nav-item" data-page="home">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Home</span>
+        </button>
+        <button class="nav-item" data-page="tasks">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3.5h6M8 12l2.2 2.2L16 9"/></svg></span><span>Tasks</span>
+        </button>
+        <button class="nav-item" data-page="timer">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></span><span>Timer</span>
+        </button>
+        <button class="nav-item" data-page="diary">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 4V2m8 2V2M8 9h8M8 13h8m-8 4h5"/></svg></span><span>My diary</span>
+        </button>
+        <button class="nav-item" data-page="rewards">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8zM8 8a4 4 0 1 1 8 0M12 11l1.2 2.4 2.7.4-1.9 1.9.4 2.7-2.4-1.3-2.4 1.3.4-2.7-1.9-1.9 2.7-.4z"/></svg></span><span>Rewards</span>
+        </button>
+        <button class="nav-item" data-page="collection">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3a9 9 0 0 1 9 9M12 7a5 5 0 0 1 5 5"/></svg></span><span>Collection</span>
+        </button>
+      </nav>
+      <div class="account-footer">
+        <span>{{ request.user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit">Вийти</button>
+        </form>
+      </div>
+      <div class="sidebar-glow"></div>
+    </aside>
+
+    <main class="main">
+      <section class="page active home-page" id="home">
+        <header class="page-header home-header">
+          <div>
+            <h1>Say Yes to Heaven <span class="home-title-star">✦</span></h1>
+            <p class="home-subtitle">dream big, bloom slowly, become yourself ♡</p>
+            <div class="level-row"><span id="levelText">Level 1</span><span id="xpText">0 / 500 XP</span></div>
+            <div class="progress" role="progressbar" aria-label="Прогрес до наступного рівня" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
+              <span id="xpProgress"></span>
+            </div>
+          </div>
+          <div class="header-avatar" aria-hidden="true">☾</div>
+        </header>
+        <section class="home-stats" aria-label="Статистика">
+          <article class="home-stat-card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <div><span>Час навчання</span><strong id="studyTimeStat">0 хв</strong></div>
+          </article>
+          <article class="home-stat-card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+            <div><span>Виконано завдань</span><strong id="completedTasksStat">0</strong></div>
+          </article>
+          <article class="home-stat-card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+            <div><span>Отримано нагород</span><strong id="rewardsCountStat">0</strong></div>
+          </article>
+        </section>
+        <section class="home-packs-section" aria-label="Mystery Packs">
+          <div class="home-packs-heading">
+            <h2>Mystery Packs</h2>
+            <button type="button" class="text-button" data-page="rewards">усі паки →</button>
+          </div>
+          <div class="home-packs-grid" id="homePacksGrid"></div>
+        </section>
+        <div class="home-ornaments" aria-hidden="true">
+          <span class="home-orbit-star orbit-star-one">✧</span>
+          <span class="home-orbit-star orbit-star-two">✦</span>
+          <span class="home-dust dust-one"></span>
+          <span class="home-dust dust-two"></span>
+          <svg class="home-rose" viewBox="0 0 64 84">
+            <path d="M32 37c-8-4-10-11-6-16 3-4 9-3 10 2 2-6 10-6 12-1 3 6-2 12-11 16-2 1-3 1-5-1Zm0 1c-1 12-1 27 1 43m0-24c-7-8-13-7-16-3 5 0 9 2 12 7m5 5c6-8 12-9 16-5-5 0-10 3-13 8m-4-27c-4-4-7-8-7-13m8 13c4-3 8-7 9-12"/>
+          </svg>
+        </div>
+        <div class="home-grid">
+          <article class="panel today-panel">
+            <div class="panel-title-row"><h2>Today's tasks</h2><strong id="todayXp">+50 XP</strong></div>
+            <div id="todayTasks" class="today-tasks"></div>
+            <button class="text-button" data-page="tasks">see all →</button>
+          </article>
+          <article class="panel timer-preview">
+            <h2>Timer</h2>
+            <div id="homeTimer" class="home-clock">00:00</div>
+            <button id="homeTimerButton" class="round-play" aria-label="Запустити таймер">▶</button>
+          </article>
+          <article class="panel home-photo-card" id="homePhotoCard" data-photo-api="{% url 'profile-photo' %}" aria-label="Персональне зображення">
+            <input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <div class="photo-empty" id="homePhotoEmpty">
+              <svg class="camera-icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M7 16h8l3-5h12l3 5h8v23H7z"/>
+                <circle cx="24" cy="27" r="8"/>
+                <path d="M35 21h2"/>
+              </svg>
+              <h2>Add your aesthetic</h2>
+              <p>Додай фото, що надихає тебе</p>
+              <button type="button" class="photo-action primary" id="addHomePhoto">＋ Обрати фото</button>
+              <span class="photo-local-note">Фото прив’язане до твого акаунта</span>
+            </div>
+            <div class="home-photo-content" id="homePhotoContent" hidden>
+              <img id="homePhotoImage" alt="Персональне зображення">
+              <div class="photo-overlay">
+                <span class="photo-caption">your little corner of heaven</span>
+                <div class="photo-button-row">
+                  <button type="button" class="photo-action" id="changeHomePhoto">Змінити</button>
+                  <button type="button" class="photo-action delete" id="deleteHomePhoto">Видалити</button>
+                </div>
+              </div>
+              <div class="photo-position-controls">
+                <label for="photoPositionX">Горизонтальне кадрування</label>
+                <input id="photoPositionX" type="range" min="0" max="100" value="50">
+                <label for="photoPositionY">Вертикальне кадрування</label>
+                <input id="photoPositionY" type="range" min="0" max="100" value="50">
+                <span id="photoSaveStatus">Фото збережено в акаунті</span>
+              </div>
+            </div>
+            <p class="photo-error" id="homePhotoError" role="status" aria-live="polite"></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="page" id="tasks">
+        <header class="page-header">
+          <h1>My tasks <span class="spark">✦</span></h1>
+          <button id="addTaskButton" class="outline-button">+ add task</button>
+        </header>
+        <div class="panel tasks-panel">
+          <div id="taskList" class="task-list"></div>
+        </div>
+      </section>
+
+      <section class="page" id="timer">
+        <header class="page-header">
+          <h1>Timer <span class="spark">✦</span></h1>
+          <button id="resetTimer" class="icon-button" aria-label="Скинути таймер">↻</button>
+        </header>
+        <div class="panel timer-panel">
+          <div class="timer-orb">
+            <span class="timer-spark left">✦</span>
+            <span class="timer-spark right">✦</span>
+            <div id="mainTimer" class="main-clock">00:00</div>
+            <button id="timerButton" class="timer-play" aria-label="Старт таймера">▶</button>
+          </div>
+          <div class="preset-buttons">
+            <button data-minutes="5">+ 5 min</button>
+            <button data-minutes="10">+ 10 min</button>
+            <button data-minutes="15">+ 15 min</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="diary">
+        <header class="page-header"><h1>My diary <span class="spark">✦</span></h1></header>
+        <div class="diary-grid">
+          <label class="photo-upload panel">
+            <input id="photoInput" type="file" accept="image/*" hidden>
+            <span class="add-photo">＋</span>
+            <span>add photo</span>
+          </label>
+          <textarea id="diaryText" class="diary-entry panel" placeholder="Що сьогодні вдалося? Напиши про свій прогрес..."></textarea>
+          <div class="diary-preview panel" id="diaryPreview">Немає фото</div>
+        </div>
+        <button id="saveDiary" class="outline-button diary-save">Save entry</button>
+        <div class="diary-tools-grid">
+          <section class="panel diary-motivation">
+            <div class="diary-tool-heading">
+              <span class="diary-tool-icon" aria-hidden="true">✦</span>
+              <div>
+                <h2>Музична мотивація</h2>
+                <p>Слова відомих виконавців</p>
+              </div>
+            </div>
+            <blockquote id="motivationQuote" class="motivation-quote">Натисни кнопку — і отримай трохи натхнення.</blockquote>
+            <p class="motivation-attribution" id="motivationAttribution"></p>
+            <button type="button" class="outline-button diary-tool-button" id="inspireMe">Отримати мотивацію</button>
+          </section>
+          <section class="panel diary-assistant">
+            <div class="diary-tool-heading">
+              <span class="diary-tool-icon" aria-hidden="true">♫</span>
+              <div>
+                <h2>Музичний помічник</h2>
+                <p>Підбір треків за настроєм, жанром і вайбом</p>
+              </div>
+            </div>
+            <button type="button" class="outline-button diary-tool-button" id="toggleMusicChat" aria-expanded="false" aria-controls="musicChatPanel">Відкрити AI-чат</button>
+            <div class="music-chat-panel" id="musicChatPanel" hidden>
+              <div class="music-chat-messages" id="musicChatMessages" role="log" aria-live="polite" aria-label="Повідомлення музичного чату">
+                <p class="music-chat-bubble assistant">Привіт! Підберу музику під твій настрій, жанр і ситуацію. Напиши, який вайб шукаєш — і чи хочеш вокал, чи інструментал.</p>
+              </div>
+              <form class="music-chat-form" id="musicChatForm">
+                <label class="visually-hidden" for="musicChatInput">Повідомлення музичному помічнику</label>
+                <textarea id="musicChatInput" rows="2" maxlength="1500" placeholder="Наприклад: спокійна інструментальна музика для навчання" required></textarea>
+                <button type="submit" class="outline-button" id="musicChatSend">Надіслати</button>
+              </form>
+              <p class="music-chat-status" id="musicChatStatus" role="status" aria-live="polite"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="rewards">
+        <header class="page-header">
+          <h1>Rewards shop <span class="spark">✦</span></h1>
+          <div class="xp-badge">★ <span id="shopXp">200 XP</span></div>
+        </header>
+        <div class="shop-grid" id="shopGrid"></div>
+      </section>
+
+      <section class="page" id="collection">
+        <header class="page-header"><h1>My collection <span class="spark">✦</span></h1></header>
+        <div class="collection-layout">
+          <div class="album-grid" id="albumGrid"></div>
+          <article class="featured panel" id="featuredAlbum">
+            <div class="featured-kicker"><span class="featured-led"></span>ВИБРАНА ПЛАСТИНКА</div>
+            <div class="featured-record-frame">
+              <div class="vinyl" id="featuredVinyl">
+                <span id="featuredVinylCenter" aria-hidden="true">●</span>
+                <img id="featuredRecordImage" alt="" hidden>
+              </div>
+            </div>
+            <div class="featured-info">
+              <h3 id="featuredName">альбом не обрано</h3>
+              <p id="featuredArtist">колекція порожня</p>
+            </div>
+            <section class="album-player" aria-label="Аудіоплеєр вибраного альбому">
+              <div class="album-player-heading">
+                <span class="album-player-kicker">ТРЕКИ АЛЬБОМУ</span>
+                <strong id="currentTrackTitle">Вибери платівку</strong>
+              </div>
+              <label class="visually-hidden" for="albumTrackSelect">Вибрати трек</label>
+              <select id="albumTrackSelect" disabled>
+                <option value="">Треки ще не додані</option>
+              </select>
+              <div class="album-player-controls">
+                <button type="button" id="previousTrack" aria-label="Попередній трек" disabled>◀|</button>
+                <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" disabled>▶</button>
+                <button type="button" id="nextTrack" aria-label="Наступний трек" disabled>|▶</button>
+                <button type="button" id="toggleTrackMute" class="player-mute" aria-label="Вимкнути звук" aria-pressed="false">🔊</button>
+              </div>
+              <div class="album-player-timeline">
+                <span id="trackCurrentTime">0:00</span>
+                <input id="trackProgress" type="range" min="0" max="0" step="0.1" value="0" aria-label="Позиція відтворення" disabled>
+                <span id="trackDuration">--:--</span>
+              </div>
+              <p id="albumPlayerStatus" class="album-player-status" role="status" aria-live="polite">Вибери платівку, щоб переглянути її треки.</p>
+              <audio id="albumAudio" preload="metadata"></audio>
+            </section>
+            <div class="featured-footer"><span>МОЯ МУЗИЧНА ПОЛИЦЯ</span><span aria-hidden="true">♫</span></div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <div class="ambient-decor" aria-hidden="true">
+      <span class="decor-note note-one">♫</span>
+      <span class="decor-note note-two">♪</span>
+      <span class="decor-star star-one">✦</span>
+      <span class="decor-star star-two">✧</span>
+      <div class="decor-vinyl vinyl-one"><span></span></div>
+      <div class="decor-vinyl vinyl-two"><span></span></div>
+      <svg class="decor-headphones" viewBox="0 0 64 64">
+        <path d="M10 34v-4a22 22 0 0 1 44 0v4M10 34h10v17h-5a5 5 0 0 1-5-5V34Zm44 0H44v17h5a5 5 0 0 0 5-5V34ZM10 43v-7m44 7v-7"/>
+      </svg>
+      <svg class="decor-mic" viewBox="0 0 64 64">
+        <rect x="24" y="7" width="16" height="32" rx="8"/>
+        <path d="M17 29v4a15 15 0 0 0 30 0v-4M32 48v9m-10 0h20M28 16h8m-8 7h8"/>
+      </svg>
+      <svg class="decor-wave" viewBox="0 0 140 44">
+        <path d="M2 22h8l5-12 8 24 8-29 9 34 8-25 7 16 7-8h8l5-13 8 26 8-31 8 34 8-22 8 14 7-10h8"/>
+      </svg>
+    </div>
+  </div>
+
+  <dialog id="taskDialog">
+    <form id="taskForm" method="dialog">
+      <h2>Нове завдання</h2>
+      <label>Назва<input id="taskName" required maxlength="60" placeholder="Наприклад: Повторити англійську"></label>
+      <label>Нагорода
+        <select id="taskXp">
+          <option value="50">50 XP</option>
+          <option value="100">100 XP</option>
+          <option value="150">150 XP</option>
+        </select>
+      </label>
+      <div class="dialog-actions"><button type="button" id="cancelTask">Скасувати</button><button type="submit">Додати</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="packDialog">
+    <div class="pack-result">
+      <div class="pack-rip-stage" id="packRipStage">
+        <button type="button" class="pack-sound-toggle" id="packSoundToggle" aria-pressed="true">🔊 Звук увімкнено</button>
+        <button type="button" class="pack-rip" id="packRip" aria-label="Проведіть паком вліво, щоб розірвати">
+          <span class="pack-rip-art"></span>
+          <span class="pack-rip-tear" aria-hidden="true"></span>
+          <span class="pack-rip-instruction">← Проведи вліво, щоб розірвати</span>
+        </button>
+        <div class="pack-rip-track" aria-hidden="true"><span id="packRipProgress"></span></div>
+        <p id="packRipHint" role="status">Затисни пак і потягни вліво</p>
+      </div>
+      <div class="pack-reveal-content" id="packRevealContent" hidden>
+        <div class="result-cover" id="resultCover"><span>●</span></div>
+        <h2 id="resultTitle">Mystery album</h2>
+        <p id="resultArtist"></p>
+        <button id="closePack">Додати до колекції</button>
+      </div>
+    </div>
+  </dialog>
+
+  {{ request.user.pk|json_script:"skillup-user-id" }}
+  <script src="{% static 'core/js/app.js' %}?v=album-audio-player-1"></script>
+</body>
+</html>
