@@ -650,8 +650,8 @@ class MusicChatApiTests(TestCase):
         self.assertContains(response, "Підбір треків за настроєм, жанром і вайбом")
         self.assertContains(response, 'id="toggleMusicChat"', html=False)
         self.assertContains(response, 'data-music-chat-api="/api/music-chat/"', html=False)
-        self.assertContains(response, "styles.css?v=tasks-interface-system-1", html=False)
-        self.assertContains(response, "app.js?v=collection-player-seek-spin-2", html=False)
+        self.assertContains(response, "styles.css?v=collection-tablet-grid-3-3", html=False)
+        self.assertContains(response, "app.js?v=collection-music-panel-1", html=False)
         self.assertNotContains(response, "комплектуючі")
 
     def test_chat_requires_login(self):

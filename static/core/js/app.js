@@ -635,7 +635,59 @@ let shuffleQueue = [];
 let playedTrackIndexes = new Set();
 let albumCycleComplete = false;
 let isSeekingTrack = false;
+let visualizerAudioContext = null;
+let visualizerAnalyser = null;
+let visualizerSource = null;
+let visualizerAnimationFrame = null;
+let randomRecordIndex = -1;
+let randomRecordTimer = null;
 albumAudio.loop = false;
+
+function initMusicVisualizer() {
+  if (!window.AudioContext && !window.webkitAudioContext) return;
+  if (!visualizerAudioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    visualizerAudioContext = new AudioContextClass();
+    visualizerAnalyser = visualizerAudioContext.createAnalyser();
+    visualizerAnalyser.fftSize = 64;
+    visualizerAnalyser.smoothingTimeConstant = .82;
+    visualizerSource = visualizerAudioContext.createMediaElementSource(albumAudio);
+    visualizerSource.connect(visualizerAnalyser);
+    visualizerAnalyser.connect(visualizerAudioContext.destination);
+  }
+  if (visualizerAudioContext.state === "suspended") visualizerAudioContext.resume();
+}
+
+function setVisualizerPlaying(isPlaying) {
+  const bars = document.getElementById("musicVisualizer");
+  const state = document.getElementById("visualizerState");
+  bars?.classList.toggle("is-playing", isPlaying);
+  if (state) state.textContent = isPlaying ? "PLAYING" : "PAUSED";
+  if (isPlaying) {
+    initMusicVisualizer();
+    drawMusicVisualizer();
+  } else if (visualizerAnimationFrame) {
+    cancelAnimationFrame(visualizerAnimationFrame);
+    visualizerAnimationFrame = null;
+  }
+}
+
+function drawMusicVisualizer() {
+  const bars = document.querySelectorAll("#musicVisualizer span");
+  if (!bars.length) return;
+  if (visualizerAnalyser && visualizerAudioContext?.state === "running") {
+    const values = new Uint8Array(visualizerAnalyser.frequencyBinCount);
+    visualizerAnalyser.getByteFrequencyData(values);
+    bars.forEach((bar, index) => {
+      const sourceIndex = Math.floor((index / bars.length) * values.length);
+      const energy = values[sourceIndex] / 255;
+      bar.style.height = `${18 + energy * 82}%`;
+    });
+  }
+  if (!albumAudio.paused && !albumAudio.ended) {
+    visualizerAnimationFrame = requestAnimationFrame(drawMusicVisualizer);
+  }
+}
 
 function collectionItemKey(album) {
   const earnedId = album.user_reward_id || album.userRewardId;
@@ -699,7 +751,7 @@ function updatePlayerControls() {
   playTrackButton.disabled = !hasAudio;
   trackProgress.disabled = !hasAudio || !Number.isFinite(albumAudio.duration) || albumAudio.duration <= 0;
   const isPlaying = !albumAudio.paused && !albumAudio.ended;
-  playTrackButton.textContent = isPlaying ? "Ⅱ" : "▶";
+  playTrackButton.classList.toggle("is-playing", isPlaying);
   playTrackButton.setAttribute("aria-label", isPlaying ? "Пауза" : "Відтворити");
   document.getElementById("featuredVinyl").classList.toggle("is-playing", isPlaying);
   updateShuffleButton();
@@ -771,6 +823,10 @@ function setAlbumTrack(index, autoplay = false, preserveShuffleQueue = false) {
   albumAudio.load();
   albumTrackSelect.value = String(index);
   document.getElementById("currentTrackTitle").textContent = [
+    track.title,
+    track.artist
+  ].filter(Boolean).join(" — ");
+  document.getElementById("visualizerTrackTitle").textContent = [
     track.title,
     track.artist
   ].filter(Boolean).join(" — ");
@@ -928,7 +984,7 @@ shuffleTrackButton.addEventListener("click", () => {
 });
 document.getElementById("toggleTrackMute").addEventListener("click", event => {
   albumAudio.muted = !albumAudio.muted;
-  event.currentTarget.textContent = albumAudio.muted ? "🔇" : "🔊";
+  event.currentTarget.classList.toggle("is-muted", albumAudio.muted);
   event.currentTarget.setAttribute("aria-pressed", String(albumAudio.muted));
   event.currentTarget.setAttribute("aria-label", albumAudio.muted ? "Увімкнути звук" : "Вимкнути звук");
 });
@@ -955,9 +1011,13 @@ albumAudio.addEventListener("play", () => {
     playedTrackIndexes.add(selectedTrackIndex);
     shuffleQueue = shuffleQueue.filter(index => index !== selectedTrackIndex);
   }
+  setVisualizerPlaying(true);
   updatePlayerControls();
 });
-albumAudio.addEventListener("pause", updatePlayerControls);
+albumAudio.addEventListener("pause", () => {
+  setVisualizerPlaying(false);
+  updatePlayerControls();
+});
 albumAudio.addEventListener("seeked", updateTrackProgress);
 albumAudio.addEventListener("ended", () => moveToNextTrack(true));
 albumAudio.addEventListener("error", () => {
@@ -997,7 +1057,16 @@ function renderCollection() {
     title.className = "album-card-title";
     title.textContent = album.name;
     card.appendChild(title);
-    card.addEventListener("click", () => showAlbum(index, true));
+    card.addEventListener("click", () => {
+      showAlbum(index, true);
+      if (window.matchMedia("(max-width: 1024px)").matches) {
+        const featuredAlbum = document.getElementById("featuredAlbum");
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth";
+        featuredAlbum.scrollIntoView({ behavior, block: "start" });
+      }
+    });
     grid.appendChild(card);
   });
   for (let i = displayedCollection.length; i < 8; i++) {
@@ -1008,6 +1077,14 @@ function renderCollection() {
     placeholder.className = "empty-slot-record";
     empty.appendChild(placeholder);
     grid.appendChild(empty);
+  }
+  document.getElementById("discoverRandomRecord").disabled =
+    displayedCollection.length === 0;
+  if (!displayedCollection.length) {
+    randomRecordIndex = -1;
+    document.getElementById("randomRecordName").textContent =
+      "No records in your collection";
+    document.getElementById("playRandomRecord").hidden = true;
   }
   if (displayedCollection.length) {
     const preservedIndex = displayedCollection.findIndex(album => collectionItemKey(album) === preserveKey);
@@ -1051,6 +1128,64 @@ function showAlbum(index, autoplay = false) {
   if (changedAlbum) setupAlbumPlayer(album, autoplay);
   else if (autoplay && albumAudio.paused) playCurrentTrack();
 }
+
+function chooseRandomCollectionRecord() {
+  if (!displayedCollection.length) return;
+
+  const currentKey = randomRecordIndex >= 0
+    ? collectionItemKey(displayedCollection[randomRecordIndex])
+    : null;
+  const alternatives = displayedCollection
+    .map((album, index) => ({ album, index }))
+    .filter(({ album }) => collectionItemKey(album) !== currentKey);
+  const candidates = alternatives.length
+    ? alternatives
+    : displayedCollection.map((album, index) => ({ album, index }));
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  randomRecordIndex = chosen.index;
+
+  const stage = document.getElementById("randomRecordStage");
+  const image = document.getElementById("randomRecordImage");
+  const name = document.getElementById("randomRecordName");
+  const playButton = document.getElementById("playRandomRecord");
+
+  stage.classList.remove("is-spinning");
+  name.textContent = chosen.album.name;
+  if (chosen.album.image) {
+    image.src = chosen.album.image;
+    image.alt = chosen.album.name;
+    image.hidden = false;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+  }
+  playButton.hidden = false;
+  document.getElementById("discoverRandomRecord").disabled = false;
+}
+
+function setupRandomRecordPanel() {
+  const discoverButton = document.getElementById("discoverRandomRecord");
+  const playButton = document.getElementById("playRandomRecord");
+  const stage = document.getElementById("randomRecordStage");
+
+  discoverButton.addEventListener("click", () => {
+    if (!displayedCollection.length) return;
+    if (randomRecordTimer) clearTimeout(randomRecordTimer);
+    discoverButton.disabled = true;
+    stage.classList.add("is-spinning");
+    document.getElementById("randomRecordName").textContent =
+      displayedCollection.length === 1 ? "One record in your collection" : "Finding a record...";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    randomRecordTimer = setTimeout(chooseRandomCollectionRecord, reducedMotion ? 120 : 850);
+  });
+
+  playButton.addEventListener("click", () => {
+    if (randomRecordIndex < 0) return;
+    showAlbum(randomRecordIndex, true);
+  });
+}
+
+setupRandomRecordPanel();
 
 function renderDiaryPreview() {
   const preview = document.getElementById("diaryPreview");

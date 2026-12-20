@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MusicStudy</title>
-  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-interface-system-1">
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=collection-tablet-grid-3-3">
 </head>
 <body
   data-user-id="{{ request.user.pk }}"
@@ -254,11 +254,23 @@
                 <option value="">Треки ще не додані</option>
               </select>
               <div class="album-player-controls">
-                <button type="button" id="toggleTrackShuffle" class="player-shuffle" aria-label="Увімкнути Random" title="Випадковий порядок" aria-pressed="false" disabled>🔀</button>
-                <button type="button" id="previousTrack" aria-label="Попередній трек" disabled>◀|</button>
-                <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" disabled>▶</button>
-                <button type="button" id="nextTrack" aria-label="Наступний трек" disabled>|▶</button>
-                <button type="button" id="toggleTrackMute" class="player-mute" aria-label="Вимкнути звук" aria-pressed="false">🔊</button>
+                <button type="button" id="toggleTrackShuffle" class="player-shuffle" aria-label="Увімкнути Random" title="Випадковий порядок" aria-pressed="false" disabled>
+                  <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3"/><path d="m17 14 3 3-3 3"/><path d="M4 17h3c4 0 6-10 10-10h3"/><path d="m17 4 3 3-3 3"/></svg>
+                </button>
+                <button type="button" id="previousTrack" aria-label="Попередній трек" disabled>
+                  <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="m19 5-10 7 10 7z"/></svg>
+                </button>
+                <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" disabled>
+                  <svg class="player-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12 8 5.5Z"/></svg>
+                  <svg class="player-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>
+                </button>
+                <button type="button" id="nextTrack" aria-label="Наступний трек" disabled>
+                  <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="m5 5 10 7-10 7z"/></svg>
+                </button>
+                <button type="button" id="toggleTrackMute" class="player-mute" aria-label="Вимкнути звук" aria-pressed="false">
+                  <svg class="player-icon icon-volume" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M18.5 6.5a9 9 0 0 1 0 11"/></svg>
+                  <svg class="player-icon icon-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+                </button>
               </div>
               <div class="album-player-timeline">
                 <span id="trackCurrentTime">0:00</span>
@@ -270,6 +282,47 @@
             </section>
             <div class="featured-footer"><span>МОЯ МУЗИЧНА ПОЛИЦЯ</span><span aria-hidden="true">♫</span></div>
           </article>
+          <aside class="collection-extras" aria-label="Музична панель колекції">
+            <section class="music-visualizer panel" aria-label="Музичний візуалізатор">
+              <div class="visualizer-heading">
+                <span class="visualizer-led"></span>
+                <span>NOW PLAYING</span>
+              </div>
+              <div class="visualizer-bars" id="musicVisualizer" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+                <span></span><span></span>
+              </div>
+              <div class="visualizer-track">
+                <span id="visualizerTrackTitle">No track selected</span>
+                <span id="visualizerState">PAUSED</span>
+              </div>
+            </section>
+            <section class="random-record panel" aria-labelledby="randomRecordTitle">
+              <div class="random-record-heading">
+                <span class="random-kicker">FOR YOUR NEXT LISTEN</span>
+                <h2 id="randomRecordTitle">DON'T KNOW WHAT TO PLAY?</h2>
+                <p>Let the music choose for you.</p>
+              </div>
+              <div class="random-record-stage" id="randomRecordStage">
+                <div class="random-record-vinyl" id="randomRecordVinyl">
+                  <img id="randomRecordImage" alt="" hidden>
+                  <span class="random-record-center" aria-hidden="true"></span>
+                </div>
+              </div>
+              <strong class="random-record-name" id="randomRecordName">Discover a record</strong>
+              <button type="button" class="random-discover-button" id="discoverRandomRecord">
+                DISCOVER RANDOM RECORD
+              </button>
+              <button type="button" class="random-play-button" id="playRandomRecord" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12 8 5.5Z"/></svg>
+                PLAY THIS RECORD
+              </button>
+            </section>
+          </aside>
         </div>
       </section>
     </main>
@@ -330,6 +383,6 @@
   </dialog>
 
   {{ request.user.pk|json_script:"skillup-user-id" }}
-  <script src="{% static 'core/js/app.js' %}?v=collection-player-seek-spin-2"></script>
+  <script src="{% static 'core/js/app.js' %}?v=collection-music-panel-1"></script>
 </body>
 </html>
