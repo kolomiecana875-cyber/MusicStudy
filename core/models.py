@@ -8,6 +8,7 @@ from django.core.validators import FileExtensionValidator, MaxValueValidator, Mi
 from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
+from django.utils import timezone
 
 from .validators import validate_profile_image
 
@@ -401,6 +402,14 @@ class UserProgress(models.Model):
 
 class UserTask(models.Model):
     XP_CHOICES = [(50, "50 XP"), (100, "100 XP"), (150, "150 XP")]
+    PRIORITY_HIGH = "high"
+    PRIORITY_MEDIUM = "medium"
+    PRIORITY_LOW = "low"
+    PRIORITY_CHOICES = [
+        (PRIORITY_HIGH, "High Priority"),
+        (PRIORITY_MEDIUM, "Medium Priority"),
+        (PRIORITY_LOW, "Low Priority"),
+    ]
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -409,7 +418,13 @@ class UserTask(models.Model):
     )
     name = models.CharField(max_length=60)
     xp = models.PositiveSmallIntegerField(choices=XP_CHOICES)
+    priority = models.CharField(
+        max_length=8,
+        choices=PRIORITY_CHOICES,
+        default=PRIORITY_MEDIUM,
+    )
     is_done = models.BooleanField(default=False)
+    completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -417,6 +432,37 @@ class UserTask(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class TaskCompletion(models.Model):
+    """Historical record of a completed task, used by the activity calendar."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="task_completions",
+    )
+    task = models.ForeignKey(
+        UserTask,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="completions",
+    )
+    task_name = models.CharField(max_length=60)
+    xp = models.PositiveSmallIntegerField()
+    priority = models.CharField(
+        max_length=8,
+        choices=UserTask.PRIORITY_CHOICES,
+        default=UserTask.PRIORITY_MEDIUM,
+    )
+    completed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["completed_at", "pk"]
+
+    def __str__(self):
+        return f"{self.task_name} — {self.user}"
 
 
 class UserReward(models.Model):
@@ -460,3 +506,38 @@ class UserPhoto(models.Model):
 
     def __str__(self):
         return f"Personal photo for {self.user}"
+
+
+class UserSettings(models.Model):
+    APPEARANCE_CHOICES = [
+        ("violet", "Фіолетова ніч"),
+        ("indigo", "Індиго"),
+    ]
+    THEME_CHOICES = [
+        ("midnight", "Midnight Purple"),
+        ("pure-black", "Pure Black"),
+        ("dark-blue", "Dark Blue"),
+        ("ocean", "Ocean"),
+        ("rose", "Rose"),
+        ("lavender", "Lavender"),
+        ("emerald", "Emerald"),
+        ("sunset", "Sunset"),
+        ("cherry", "Cherry"),
+        ("light", "Light Mode"),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="skillup_settings",
+    )
+    interests = models.JSONField(default=list, blank=True)
+    weekly_summary = models.BooleanField(default=False)
+    study_reminders = models.BooleanField(default=False)
+    appearance = models.CharField(max_length=16, choices=APPEARANCE_CHOICES, default="violet")
+    theme = models.CharField(max_length=24, choices=THEME_CHOICES, default="midnight")
+    accent_color = models.CharField(max_length=7, blank=True, default="")
+    language = models.CharField(max_length=12, blank=True, default="")
+
+    def __str__(self):
+        return f"Settings for {self.user}"

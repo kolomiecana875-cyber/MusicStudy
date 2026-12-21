@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="uk">
+<html lang="{{ ui_language }}" dir="{{ ui_dir }}" data-theme="{{ ui_theme }}"{% if ui_accent %} data-accent="{{ ui_accent }}"{% endif %}>
 <head>
   {% load static %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MusicStudy</title>
-  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=collection-tablet-grid-3-3">
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-1">
 </head>
 <body
   data-user-id="{{ request.user.pk }}"
@@ -14,38 +14,45 @@
   data-progress-api="{% url 'user-progress' %}"
   data-progress-initialize-api="{% url 'initialize-user-progress' %}"
   data-tasks-api="{% url 'create-user-task' %}"
+  data-calendar-api="{% url 'task-calendar' %}"
+  data-settings-api="{% url 'user-settings' %}"
+  data-preferences-api="{% url 'user-preferences' %}"
+  data-i18n-base="{% static 'core/i18n/' %}"
   data-music-chat-api="{% url 'music-chat' %}">
   <form id="csrfForm" hidden>{% csrf_token %}</form>
   <div class="app-shell">
     <aside class="sidebar">
-      <button class="brand" data-page="home" aria-label="На головну">
+      <button class="brand" data-page="home" aria-label="На головну" data-i18n-aria-label="nav.home_aria">
         <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
       </button>
-      <nav class="nav" aria-label="Головна навігація">
+      <nav class="nav" aria-label="Головна навігація" data-i18n-aria-label="nav.main_aria">
         <button class="nav-item" data-page="home">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Home</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span data-i18n="nav.home">Home</span>
         </button>
         <button class="nav-item" data-page="tasks">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3.5h6M8 12l2.2 2.2L16 9"/></svg></span><span>Tasks</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3.5h6M8 12l2.2 2.2L16 9"/></svg></span><span data-i18n="nav.tasks">Tasks</span>
         </button>
         <button class="nav-item" data-page="timer">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></span><span>Timer</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></span><span data-i18n="nav.timer">Timer</span>
         </button>
         <button class="nav-item" data-page="diary">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 4V2m8 2V2M8 9h8M8 13h8m-8 4h5"/></svg></span><span>My diary</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 4V2m8 2V2M8 9h8M8 13h8m-8 4h5"/></svg></span><span data-i18n="nav.diary">My diary</span>
         </button>
         <button class="nav-item" data-page="rewards">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8zM8 8a4 4 0 1 1 8 0M12 11l1.2 2.4 2.7.4-1.9 1.9.4 2.7-2.4-1.3-2.4 1.3.4-2.7-1.9-1.9 2.7-.4z"/></svg></span><span>Rewards</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8zM8 8a4 4 0 1 1 8 0M12 11l1.2 2.4 2.7.4-1.9 1.9.4 2.7-2.4-1.3-2.4 1.3.4-2.7-1.9-1.9 2.7-.4z"/></svg></span><span data-i18n="nav.rewards">Rewards</span>
         </button>
         <button class="nav-item" data-page="collection">
-          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3a9 9 0 0 1 9 9M12 7a5 5 0 0 1 5 5"/></svg></span><span>Collection</span>
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3a9 9 0 0 1 9 9M12 7a5 5 0 0 1 5 5"/></svg></span><span data-i18n="nav.collection">Collection</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a7.8 7.8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a7.8 7.8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7.2 7.2 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a7.8 7.8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a7.8 7.8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7.2 7.2 0 0 1-.1 1.8Z"/></svg></span><span data-i18n="nav.settings">Settings</span>
         </button>
       </nav>
       <div class="account-footer">
         <span>{{ request.user.username }}</span>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
-          <button type="submit">Вийти</button>
+          <button type="submit" data-i18n="account.logout">Вийти</button>
         </form>
       </div>
       <div class="sidebar-glow"></div>
@@ -55,33 +62,33 @@
       <section class="page active home-page" id="home">
         <header class="page-header home-header">
           <div>
-            <h1>Say Yes to Heaven <span class="home-title-star">✦</span></h1>
-            <p class="home-subtitle">dream big, bloom slowly, become yourself ♡</p>
+            <h1><span data-i18n="home.title">Say Yes to Heaven</span> <span class="home-title-star">✦</span></h1>
+            <p class="home-subtitle" data-i18n="home.subtitle">dream big, bloom slowly, become yourself ♡</p>
             <div class="level-row"><span id="levelText">Level 1</span><span id="xpText">0 / 500 XP</span></div>
-            <div class="progress" role="progressbar" aria-label="Прогрес до наступного рівня" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
+            <div class="progress" role="progressbar" aria-label="Прогрес до наступного рівня" data-i18n-aria-label="home.progress_aria" aria-valuemin="0" aria-valuemax="500" aria-valuenow="0">
               <span id="xpProgress"></span>
             </div>
           </div>
           <div class="header-avatar" aria-hidden="true">☾</div>
         </header>
-        <section class="home-stats" aria-label="Статистика">
+        <section class="home-stats" aria-label="Статистика" data-i18n-aria-label="home.stats_aria">
           <article class="home-stat-card">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <div><span>Час навчання</span><strong id="studyTimeStat">0 хв</strong></div>
+            <div><span data-i18n="home.study_time">Час навчання</span><strong id="studyTimeStat">0 хв</strong></div>
           </article>
           <article class="home-stat-card">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="m8 12 2.5 2.5L16 9"/></svg>
-            <div><span>Виконано завдань</span><strong id="completedTasksStat">0</strong></div>
+            <div><span data-i18n="home.tasks_done">Виконано завдань</span><strong id="completedTasksStat">0</strong></div>
           </article>
           <article class="home-stat-card">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
-            <div><span>Отримано нагород</span><strong id="rewardsCountStat">0</strong></div>
+            <div><span data-i18n="home.rewards">Отримано нагород</span><strong id="rewardsCountStat">0</strong></div>
           </article>
         </section>
         <section class="home-packs-section" aria-label="Mystery Packs">
           <div class="home-packs-heading">
-            <h2>Mystery Packs</h2>
-            <button type="button" class="text-button" data-page="rewards">усі паки →</button>
+            <h2 data-i18n="home.mystery_packs">Mystery Packs</h2>
+            <button type="button" class="text-button" data-page="rewards" data-i18n="home.all_packs">усі паки →</button>
           </div>
           <div class="home-packs-grid" id="homePacksGrid"></div>
         </section>
@@ -96,16 +103,16 @@
         </div>
         <div class="home-grid">
           <article class="panel today-panel">
-            <div class="panel-title-row"><h2>Today's tasks</h2><strong id="todayXp">+50 XP</strong></div>
+            <div class="panel-title-row"><h2 data-i18n="home.todays_tasks">Today's tasks</h2><strong id="todayXp">+50 XP</strong></div>
             <div id="todayTasks" class="today-tasks"></div>
-            <button class="text-button" data-page="tasks">see all →</button>
+            <button class="text-button" data-page="tasks" data-i18n="home.see_all">see all →</button>
           </article>
           <article class="panel timer-preview">
-            <h2>Timer</h2>
+            <h2 data-i18n="home.timer">Timer</h2>
             <div id="homeTimer" class="home-clock">00:00</div>
-            <button id="homeTimerButton" class="round-play" aria-label="Запустити таймер">▶</button>
+            <button id="homeTimerButton" class="round-play" aria-label="Запустити таймер" data-i18n-aria-label="home.start_timer">▶</button>
           </article>
-          <article class="panel home-photo-card" id="homePhotoCard" data-photo-api="{% url 'profile-photo' %}" aria-label="Персональне зображення">
+          <article class="panel home-photo-card" id="homePhotoCard" data-photo-api="{% url 'profile-photo' %}" aria-label="Персональне зображення" data-i18n-aria-label="home.photo_aria">
             <input id="homePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
             <div class="photo-empty" id="homePhotoEmpty">
               <svg class="camera-icon" viewBox="0 0 48 48" aria-hidden="true">
@@ -113,26 +120,26 @@
                 <circle cx="24" cy="27" r="8"/>
                 <path d="M35 21h2"/>
               </svg>
-              <h2>Add your aesthetic</h2>
-              <p>Додай фото, що надихає тебе</p>
-              <button type="button" class="photo-action primary" id="addHomePhoto">＋ Обрати фото</button>
-              <span class="photo-local-note">Фото прив’язане до твого акаунта</span>
+              <h2 data-i18n="home.photo_title">Add your aesthetic</h2>
+              <p data-i18n="home.photo_subtitle">Додай фото, що надихає тебе</p>
+              <button type="button" class="photo-action primary" id="addHomePhoto" data-i18n="home.photo_choose">＋ Обрати фото</button>
+              <span class="photo-local-note" data-i18n="home.photo_bound">Фото прив’язане до твого акаунта</span>
             </div>
             <div class="home-photo-content" id="homePhotoContent" hidden>
-              <img id="homePhotoImage" alt="Персональне зображення">
+              <img id="homePhotoImage" alt="Персональне зображення" data-i18n-alt="home.photo_aria">
               <div class="photo-overlay">
-                <span class="photo-caption">your little corner of heaven</span>
+                <span class="photo-caption" data-i18n="home.photo_caption">your little corner of heaven</span>
                 <div class="photo-button-row">
-                  <button type="button" class="photo-action" id="changeHomePhoto">Змінити</button>
-                  <button type="button" class="photo-action delete" id="deleteHomePhoto">Видалити</button>
+                  <button type="button" class="photo-action" id="changeHomePhoto" data-i18n="home.photo_change">Змінити</button>
+                  <button type="button" class="photo-action delete" id="deleteHomePhoto" data-i18n="home.photo_delete">Видалити</button>
                 </div>
               </div>
               <div class="photo-position-controls">
-                <label for="photoPositionX">Горизонтальне кадрування</label>
+                <label for="photoPositionX" data-i18n="home.photo_crop_x">Горизонтальне кадрування</label>
                 <input id="photoPositionX" type="range" min="0" max="100" value="50">
-                <label for="photoPositionY">Вертикальне кадрування</label>
+                <label for="photoPositionY" data-i18n="home.photo_crop_y">Вертикальне кадрування</label>
                 <input id="photoPositionY" type="range" min="0" max="100" value="50">
-                <span id="photoSaveStatus">Фото збережено в акаунті</span>
+                <span id="photoSaveStatus" data-i18n="home.photo_saved">Фото збережено в акаунті</span>
               </div>
             </div>
             <p class="photo-error" id="homePhotoError" role="status" aria-live="polite"></p>
@@ -142,76 +149,121 @@
 
       <section class="page" id="tasks">
         <header class="page-header">
-          <h1>My tasks <span class="spark">✦</span></h1>
-          <button id="addTaskButton" class="outline-button">+ add task</button>
+          <h1><span data-i18n="tasks.title">My tasks</span> <span class="spark">✦</span></h1>
+          <button id="addTaskButton" class="outline-button" data-i18n="tasks.add">+ add task</button>
         </header>
-        <div class="panel tasks-panel">
-          <div id="taskList" class="task-list"></div>
+        <div class="tasks-layout">
+          <div class="panel tasks-panel">
+            <div class="tasks-toolbar">
+              <span class="tasks-summary" id="tasksSummary"></span>
+              <label class="tasks-sort" for="taskSort">
+                <span data-i18n="tasks.sort">Сортування</span>
+                <select id="taskSort">
+                  <option value="default" data-i18n="tasks.sort_default">За порядком</option>
+                  <option value="priority" data-i18n="tasks.sort_priority">За пріоритетом</option>
+                </select>
+              </label>
+            </div>
+            <div id="taskList" class="task-list"></div>
+          </div>
+
+          <section class="panel task-calendar" id="taskCalendar" aria-labelledby="taskCalendarTitle">
+            <header class="calendar-header">
+              <div>
+                <p class="calendar-eyebrow" data-i18n="tasks.calendar_eyebrow">TASK ACTIVITY</p>
+                <h2 id="taskCalendarTitle" data-i18n="tasks.calendar_title">Календар активності</h2>
+              </div>
+              <div class="calendar-nav" aria-label="Перемикання місяців" data-i18n-aria-label="tasks.calendar_months_aria">
+                <button type="button" class="calendar-nav-button" id="calendarPrev" aria-label="Попередній місяць" data-i18n-aria-label="tasks.calendar_prev">‹</button>
+                <span class="calendar-month-label" id="calendarMonthLabel" aria-live="polite">—</span>
+                <button type="button" class="calendar-nav-button" id="calendarNext" aria-label="Наступний місяць" data-i18n-aria-label="tasks.calendar_next">›</button>
+              </div>
+            </header>
+            <div class="calendar-layout">
+              <div class="calendar-main">
+                <div class="calendar-weekdays" id="calendarWeekdays" aria-hidden="true">
+                  <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span>
+                </div>
+                <div class="calendar-grid" id="calendarGrid" role="group" aria-label="Дні місяця" data-i18n-aria-label="tasks.calendar_days_aria"></div>
+                <div class="calendar-legend" aria-hidden="true">
+                  <span data-i18n="tasks.calendar_less">Менше</span>
+                  <i class="legend-level-1"></i><i class="legend-level-2"></i><i class="legend-level-3"></i><i class="legend-level-4"></i>
+                  <span data-i18n="tasks.calendar_more">Більше</span>
+                  <span class="legend-today"><i></i><span data-i18n="tasks.calendar_today">Сьогодні</span></span>
+                </div>
+              </div>
+              <aside class="calendar-side" aria-label="Статистика та виконані завдання" data-i18n-aria-label="tasks.calendar_side_aria">
+                <div class="calendar-stats" id="calendarStats"></div>
+                <div class="calendar-day-panel" id="calendarDayPanel"></div>
+              </aside>
+            </div>
+            <p class="calendar-status" id="calendarStatus" role="status" aria-live="polite"></p>
+          </section>
         </div>
       </section>
 
       <section class="page" id="timer">
         <header class="page-header">
-          <h1>Timer <span class="spark">✦</span></h1>
-          <button id="resetTimer" class="icon-button" aria-label="Скинути таймер">↻</button>
+          <h1><span data-i18n="timer.title">Timer</span> <span class="spark">✦</span></h1>
+          <button id="resetTimer" class="icon-button" aria-label="Скинути таймер" data-i18n-aria-label="timer.reset_aria">↻</button>
         </header>
         <div class="panel timer-panel">
           <div class="timer-orb">
             <span class="timer-spark left">✦</span>
             <span class="timer-spark right">✦</span>
             <div id="mainTimer" class="main-clock">00:00</div>
-            <button id="timerButton" class="timer-play" aria-label="Старт таймера">▶</button>
+            <button id="timerButton" class="timer-play" aria-label="Старт таймера" data-i18n-aria-label="timer.start_aria">▶</button>
           </div>
           <div class="preset-buttons">
-            <button data-minutes="5">+ 5 min</button>
-            <button data-minutes="10">+ 10 min</button>
-            <button data-minutes="15">+ 15 min</button>
+            <button data-minutes="5" data-i18n="timer.preset_5">+ 5 min</button>
+            <button data-minutes="10" data-i18n="timer.preset_10">+ 10 min</button>
+            <button data-minutes="15" data-i18n="timer.preset_15">+ 15 min</button>
           </div>
         </div>
       </section>
 
       <section class="page" id="diary">
-        <header class="page-header"><h1>My diary <span class="spark">✦</span></h1></header>
+        <header class="page-header"><h1><span data-i18n="diary.title">My diary</span> <span class="spark">✦</span></h1></header>
         <div class="diary-grid">
           <label class="photo-upload panel">
             <input id="photoInput" type="file" accept="image/*" hidden>
             <span class="add-photo">＋</span>
-            <span>add photo</span>
+            <span data-i18n="diary.add_photo">add photo</span>
           </label>
-          <textarea id="diaryText" class="diary-entry panel" placeholder="Що сьогодні вдалося? Напиши про свій прогрес..."></textarea>
-          <div class="diary-preview panel" id="diaryPreview">Немає фото</div>
+          <textarea id="diaryText" class="diary-entry panel" placeholder="Що сьогодні вдалося? Напиши про свій прогрес..." data-i18n-placeholder="diary.placeholder"></textarea>
+          <div class="diary-preview panel" id="diaryPreview" data-i18n="diary.no_photo">Немає фото</div>
         </div>
-        <button id="saveDiary" class="outline-button diary-save">Save entry</button>
+        <button id="saveDiary" class="outline-button diary-save" data-i18n="diary.save">Save entry</button>
         <div class="diary-tools-grid">
           <section class="panel diary-motivation">
             <div class="diary-tool-heading">
               <span class="diary-tool-icon" aria-hidden="true">✦</span>
               <div>
-                <h2>Музична мотивація</h2>
-                <p>Слова відомих виконавців</p>
+                <h2 data-i18n="diary.motivation_title">Музична мотивація</h2>
+                <p data-i18n="diary.motivation_subtitle">Переказ реальних промов (не дослівні цитати)</p>
               </div>
             </div>
-            <blockquote id="motivationQuote" class="motivation-quote">Натисни кнопку — і отримай трохи натхнення.</blockquote>
+            <p id="motivationQuote" class="motivation-quote" data-i18n="diary.motivation_initial">Натисни кнопку — і отримай трохи натхнення.</p>
             <p class="motivation-attribution" id="motivationAttribution"></p>
-            <button type="button" class="outline-button diary-tool-button" id="inspireMe">Отримати мотивацію</button>
+            <button type="button" class="outline-button diary-tool-button" id="inspireMe" data-i18n="diary.motivation_button">Отримати мотивацію</button>
           </section>
           <section class="panel diary-assistant">
             <div class="diary-tool-heading">
               <span class="diary-tool-icon" aria-hidden="true">♫</span>
               <div>
-                <h2>Музичний помічник</h2>
-                <p>Підбір треків за настроєм, жанром і вайбом</p>
+                <h2 data-i18n="diary.assistant_title">Музичний помічник</h2>
+                <p data-i18n="diary.assistant_subtitle">Підбір треків за настроєм, жанром і вайбом</p>
               </div>
             </div>
-            <button type="button" class="outline-button diary-tool-button" id="toggleMusicChat" aria-expanded="false" aria-controls="musicChatPanel">Відкрити AI-чат</button>
+            <button type="button" class="outline-button diary-tool-button" id="toggleMusicChat" aria-expanded="false" aria-controls="musicChatPanel" data-i18n="diary.open_ai">Відкрити AI-чат</button>
             <div class="music-chat-panel" id="musicChatPanel" hidden>
-              <div class="music-chat-messages" id="musicChatMessages" role="log" aria-live="polite" aria-label="Повідомлення музичного чату">
-                <p class="music-chat-bubble assistant">Привіт! Підберу музику під твій настрій, жанр і ситуацію. Напиши, який вайб шукаєш — і чи хочеш вокал, чи інструментал.</p>
+              <div class="music-chat-messages" id="musicChatMessages" role="log" aria-live="polite" aria-label="Повідомлення музичного чату" data-i18n-aria-label="diary.chat_log_aria">
+                <p class="music-chat-bubble assistant" data-i18n="diary.chat_welcome">Привіт! Підберу музику під твій настрій, жанр і ситуацію. Напиши, який вайб шукаєш — і чи хочеш вокал, чи інструментал.</p>
               </div>
               <form class="music-chat-form" id="musicChatForm">
-                <label class="visually-hidden" for="musicChatInput">Повідомлення музичному помічнику</label>
-                <textarea id="musicChatInput" rows="2" maxlength="1500" placeholder="Наприклад: спокійна інструментальна музика для навчання" required></textarea>
-                <button type="submit" class="outline-button" id="musicChatSend">Надіслати</button>
+                <label class="visually-hidden" for="musicChatInput" data-i18n="diary.chat_input_label">Повідомлення музичному помічнику</label>
+                <textarea id="musicChatInput" rows="2" maxlength="1500" placeholder="Наприклад: спокійна інструментальна музика для навчання" data-i18n-placeholder="diary.chat_placeholder" required></textarea>
+                <button type="submit" class="outline-button" id="musicChatSend" data-i18n="diary.chat_send">Надіслати</button>
               </form>
               <p class="music-chat-status" id="musicChatStatus" role="status" aria-live="polite"></p>
             </div>
@@ -221,18 +273,18 @@
 
       <section class="page" id="rewards">
         <header class="page-header">
-          <h1>Rewards shop <span class="spark">✦</span></h1>
+          <h1><span data-i18n="rewards.title">Rewards shop</span> <span class="spark">✦</span></h1>
           <div class="xp-badge">★ <span id="shopXp">200 XP</span></div>
         </header>
         <div class="shop-grid" id="shopGrid"></div>
       </section>
 
       <section class="page" id="collection">
-        <header class="page-header"><h1>My collection <span class="spark">✦</span></h1></header>
+        <header class="page-header"><h1><span data-i18n="collection.title">My collection</span> <span class="spark">✦</span></h1></header>
         <div class="collection-layout">
           <div class="album-grid" id="albumGrid"></div>
           <article class="featured panel" id="featuredAlbum">
-            <div class="featured-kicker"><span class="featured-led"></span>ВИБРАНА ПЛАСТИНКА</div>
+            <div class="featured-kicker"><span class="featured-led"></span><span data-i18n="collection.selected">ВИБРАНА ПЛАСТИНКА</span></div>
             <div class="featured-record-frame">
               <div class="vinyl" id="featuredVinyl">
                 <span id="featuredVinylCenter" aria-hidden="true">●</span>
@@ -241,52 +293,52 @@
               </div>
             </div>
             <div class="featured-info">
-              <h3 id="featuredName">альбом не обрано</h3>
-              <p id="featuredArtist">колекція порожня</p>
+              <h3 id="featuredName" data-i18n="collection.no_album">альбом не обрано</h3>
+              <p id="featuredArtist" data-i18n="collection.empty">колекція порожня</p>
             </div>
-            <section class="album-player" aria-label="Аудіоплеєр вибраного альбому">
+            <section class="album-player" aria-label="Аудіоплеєр вибраного альбому" data-i18n-aria-label="collection.player_aria">
               <div class="album-player-heading">
-                <span class="album-player-kicker">ТРЕКИ АЛЬБОМУ</span>
-                <strong id="currentTrackTitle">Вибери платівку</strong>
+                <span class="album-player-kicker" data-i18n="collection.album_tracks">ТРЕКИ АЛЬБОМУ</span>
+                <strong id="currentTrackTitle" data-i18n="collection.pick_record">Вибери платівку</strong>
               </div>
-              <label class="visually-hidden" for="albumTrackSelect">Вибрати трек</label>
+              <label class="visually-hidden" for="albumTrackSelect" data-i18n="collection.select_track">Вибрати трек</label>
               <select id="albumTrackSelect" disabled>
-                <option value="">Треки ще не додані</option>
+                <option value="" data-i18n="collection.tracks_not_added">Треки ще не додані</option>
               </select>
               <div class="album-player-controls">
-                <button type="button" id="toggleTrackShuffle" class="player-shuffle" aria-label="Увімкнути Random" title="Випадковий порядок" aria-pressed="false" disabled>
+                <button type="button" id="toggleTrackShuffle" class="player-shuffle" aria-label="Увімкнути Random" title="Випадковий порядок" data-i18n-title="collection.shuffle_title" aria-pressed="false" disabled>
                   <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3"/><path d="m17 14 3 3-3 3"/><path d="M4 17h3c4 0 6-10 10-10h3"/><path d="m17 4 3 3-3 3"/></svg>
                 </button>
-                <button type="button" id="previousTrack" aria-label="Попередній трек" disabled>
+                <button type="button" id="previousTrack" aria-label="Попередній трек" data-i18n-aria-label="collection.prev_track" disabled>
                   <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="m19 5-10 7 10 7z"/></svg>
                 </button>
-                <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" disabled>
+                <button type="button" id="toggleTrackPlayback" class="player-play" aria-label="Відтворити" data-i18n-aria-label="collection.play" disabled>
                   <svg class="player-icon icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12 8 5.5Z"/></svg>
                   <svg class="player-icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>
                 </button>
-                <button type="button" id="nextTrack" aria-label="Наступний трек" disabled>
+                <button type="button" id="nextTrack" aria-label="Наступний трек" data-i18n-aria-label="collection.next_track" disabled>
                   <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="m5 5 10 7-10 7z"/></svg>
                 </button>
-                <button type="button" id="toggleTrackMute" class="player-mute" aria-label="Вимкнути звук" aria-pressed="false">
+                <button type="button" id="toggleTrackMute" class="player-mute" aria-label="Вимкнути звук" data-i18n-aria-label="collection.mute" aria-pressed="false">
                   <svg class="player-icon icon-volume" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M18.5 6.5a9 9 0 0 1 0 11"/></svg>
                   <svg class="player-icon icon-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
                 </button>
               </div>
               <div class="album-player-timeline">
                 <span id="trackCurrentTime">0:00</span>
-                <input id="trackProgress" type="range" min="0" max="0" step="0.1" value="0" aria-label="Позиція відтворення" disabled>
+                <input id="trackProgress" type="range" min="0" max="0" step="0.1" value="0" aria-label="Позиція відтворення" data-i18n-aria-label="collection.playback_position" disabled>
                 <span id="trackDuration">--:--</span>
               </div>
-              <p id="albumPlayerStatus" class="album-player-status" role="status" aria-live="polite">Вибери платівку, щоб переглянути її треки.</p>
+              <p id="albumPlayerStatus" class="album-player-status" role="status" aria-live="polite" data-i18n="collection.album_player_hint">Вибери платівку, щоб переглянути її треки.</p>
               <audio id="albumAudio" preload="metadata"></audio>
             </section>
-            <div class="featured-footer"><span>МОЯ МУЗИЧНА ПОЛИЦЯ</span><span aria-hidden="true">♫</span></div>
+            <div class="featured-footer"><span data-i18n="collection.featured_footer">МОЯ МУЗИЧНА ПОЛИЦЯ</span><span aria-hidden="true">♫</span></div>
           </article>
-          <aside class="collection-extras" aria-label="Музична панель колекції">
-            <section class="music-visualizer panel" aria-label="Музичний візуалізатор">
+          <aside class="collection-extras" aria-label="Музична панель колекції" data-i18n-aria-label="collection.extras_aria">
+            <section class="music-visualizer panel" aria-label="Музичний візуалізатор" data-i18n-aria-label="collection.visualizer_aria">
               <div class="visualizer-heading">
                 <span class="visualizer-led"></span>
-                <span>NOW PLAYING</span>
+                <span data-i18n="collection.now_playing">NOW PLAYING</span>
               </div>
               <div class="visualizer-bars" id="musicVisualizer" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span>
@@ -297,15 +349,15 @@
                 <span></span><span></span>
               </div>
               <div class="visualizer-track">
-                <span id="visualizerTrackTitle">No track selected</span>
-                <span id="visualizerState">PAUSED</span>
+                <span id="visualizerTrackTitle" data-i18n="collection.no_track_selected">No track selected</span>
+                <span id="visualizerState" data-i18n="collection.paused">PAUSED</span>
               </div>
             </section>
             <section class="random-record panel" aria-labelledby="randomRecordTitle">
               <div class="random-record-heading">
-                <span class="random-kicker">FOR YOUR NEXT LISTEN</span>
-                <h2 id="randomRecordTitle">DON'T KNOW WHAT TO PLAY?</h2>
-                <p>Let the music choose for you.</p>
+                <span class="random-kicker" data-i18n="collection.random_kicker">FOR YOUR NEXT LISTEN</span>
+                <h2 id="randomRecordTitle" data-i18n="collection.random_title">DON'T KNOW WHAT TO PLAY?</h2>
+                <p data-i18n="collection.random_subtitle">Let the music choose for you.</p>
               </div>
               <div class="random-record-stage" id="randomRecordStage">
                 <div class="random-record-vinyl" id="randomRecordVinyl">
@@ -313,16 +365,223 @@
                   <span class="random-record-center" aria-hidden="true"></span>
                 </div>
               </div>
-              <strong class="random-record-name" id="randomRecordName">Discover a record</strong>
-              <button type="button" class="random-discover-button" id="discoverRandomRecord">
+              <strong class="random-record-name" id="randomRecordName" data-i18n="collection.discover">Discover a record</strong>
+              <button type="button" class="random-discover-button" id="discoverRandomRecord" data-i18n="collection.discover_button">
                 DISCOVER RANDOM RECORD
               </button>
               <button type="button" class="random-play-button" id="playRandomRecord" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13L19 12 8 5.5Z"/></svg>
-                PLAY THIS RECORD
+                <span data-i18n="collection.play_record">PLAY THIS RECORD</span>
               </button>
             </section>
           </aside>
+        </div>
+      </section>
+
+      <section class="page" id="settings">
+        <header class="page-header settings-page-header">
+          <div>
+            <p class="settings-eyebrow" data-i18n="settings.eyebrow">ПЕРСОНАЛІЗАЦІЯ</p>
+            <h1 data-i18n="settings.title">Налаштування</h1>
+            <p class="settings-intro" data-i18n="settings.intro">Зроби MusicStudy зручним саме для себе.</p>
+          </div>
+          <div class="settings-save-area">
+            <p id="settingsStatus" class="settings-status" role="status" aria-live="polite"></p>
+            <button type="submit" form="settingsForm" class="settings-save-button" id="saveSettings" data-i18n="settings.save">Зберегти зміни</button>
+          </div>
+        </header>
+        <div class="settings-layout">
+          <nav class="settings-nav" aria-label="Розділи налаштувань" data-i18n-aria-label="settings.tabs_aria" role="tablist">
+            <button type="button" class="settings-tab active" id="settingsProfileTab" role="tab" aria-controls="settingsProfilePanel" data-settings-tab="profile" aria-selected="true">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span><span data-i18n="settings.tab_profile">Профіль</span>
+            </button>
+            <button type="button" class="settings-tab" id="settingsNotificationsTab" role="tab" aria-controls="settingsNotificationsPanel" data-settings-tab="notifications" aria-selected="false">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span data-i18n="settings.tab_notifications">Сповіщення</span>
+            </button>
+            <button type="button" class="settings-tab" id="settingsAppearanceTab" role="tab" aria-controls="settingsAppearancePanel" data-settings-tab="appearance" aria-selected="false">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span><span data-i18n="settings.tab_appearance">Вигляд</span>
+            </button>
+            <button type="button" class="settings-tab" id="settingsLanguageTab" role="tab" aria-controls="settingsLanguagePanel" data-settings-tab="language" aria-selected="false">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9Z"/></svg></span><span data-i18n="settings.tab_language">Мова</span>
+            </button>
+            <button type="button" class="settings-tab" id="settingsPrivacyTab" role="tab" aria-controls="settingsPrivacyPanel" data-settings-tab="privacy" aria-selected="false">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><span data-i18n="settings.tab_privacy">Приватність</span>
+            </button>
+          </nav>
+          <div class="settings-panels">
+            <form id="settingsForm" class="settings-form">
+              <section class="settings-panel" id="settingsProfilePanel" role="tabpanel" aria-labelledby="settingsProfileTab" data-settings-panel="profile">
+                <article class="panel settings-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.profile_title">Особисті дані</h2>
+                      <p data-i18n="settings.profile_desc">Інформація твого акаунта — не прикладові дані.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg></span>
+                  </div>
+                  <div class="settings-fields">
+                    <label class="settings-field" for="settingsFirstName">
+                      <span data-i18n="settings.first_name">Ім’я</span>
+                      <input id="settingsFirstName" name="first_name" type="text" maxlength="150" autocomplete="given-name">
+                    </label>
+                    <label class="settings-field" for="settingsLastName">
+                      <span data-i18n="settings.last_name">Прізвище</span>
+                      <input id="settingsLastName" name="last_name" type="text" maxlength="150" autocomplete="family-name">
+                    </label>
+                    <label class="settings-field settings-field-wide" for="settingsEmail">
+                      <span data-i18n="settings.email">Електронна пошта</span>
+                      <input id="settingsEmail" name="email" type="email" maxlength="254" autocomplete="email">
+                    </label>
+                  </div>
+                </article>
+                <article class="panel settings-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.interests_title">Мої інтереси</h2>
+                      <p data-i18n="settings.interests_desc">Обери теми, які важливі саме тобі.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
+                  </div>
+                  <div class="settings-interests" id="settingsInterests">
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Саморозвиток"><span data-i18n="settings.interest_self_development">Саморозвиток</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Здоров’я"><span data-i18n="settings.interest_health">Здоров’я</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Навчання"><span data-i18n="settings.interest_learning">Навчання</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Усвідомленість"><span data-i18n="settings.interest_mindfulness">Усвідомленість</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Фінанси"><span data-i18n="settings.interest_finance">Фінанси</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Музика"><span data-i18n="settings.interest_music">Музика</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Творчість"><span data-i18n="settings.interest_creativity">Творчість</span></label>
+                    <label class="settings-interest"><input type="checkbox" name="interests" value="Зосередженість"><span data-i18n="settings.interest_focus">Зосередженість</span></label>
+                  </div>
+                  <div class="settings-custom-interest">
+                    <label class="settings-field" for="settingsCustomInterest">
+                      <span data-i18n="settings.add_interest_label">Додати свій інтерес</span>
+                      <input id="settingsCustomInterest" type="text" maxlength="60" placeholder="Наприклад, фотографія" data-i18n-placeholder="settings.add_interest_placeholder">
+                    </label>
+                    <button type="button" class="settings-add-interest" id="addSettingsInterest" data-i18n="settings.add_interest_button">Додати</button>
+                  </div>
+                </article>
+              </section>
+
+              <section class="settings-panel" id="settingsNotificationsPanel" role="tabpanel" aria-labelledby="settingsNotificationsTab" data-settings-panel="notifications" hidden>
+                <article class="panel settings-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.notifications_title">Сповіщення</h2>
+                      <p data-i18n="settings.notifications_desc">Збережи свої побажання щодо нагадувань.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
+                  </div>
+                  <label class="settings-toggle-row">
+                    <span><strong data-i18n="settings.weekly_summary">Щотижневий підсумок</strong><small data-i18n="settings.weekly_desc">Нагадування про твій прогрес за тиждень.</small></span>
+                    <input id="settingsWeeklySummary" type="checkbox">
+                  </label>
+                  <label class="settings-toggle-row">
+                    <span><strong data-i18n="settings.study_reminders">Нагадування про навчання</strong><small data-i18n="settings.study_desc">Допоможуть повернутися до запланованих завдань.</small></span>
+                    <input id="settingsStudyReminders" type="checkbox">
+                  </label>
+                  <p class="settings-note" data-i18n="settings.email_note">Зараз MusicStudy не надсилає email- або push-сповіщення. Ці вподобання збережуться у твоєму акаунті.</p>
+                </article>
+              </section>
+
+              <section class="settings-panel" id="settingsAppearancePanel" role="tabpanel" aria-labelledby="settingsAppearanceTab" data-settings-panel="appearance" hidden>
+                <article class="panel settings-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.appearance_title">Вигляд</h2>
+                      <p data-i18n="settings.appearance_desc">Обери відтінок, який пасує твоєму простору.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
+                  </div>
+                  <label class="settings-field settings-appearance-field" for="settingsAppearance" hidden>
+                    <span data-i18n="settings.color_theme">Кольорова тема</span>
+                    <select id="settingsAppearance">
+                      <option value="violet">Фіолетова ніч</option>
+                      <option value="indigo">Індиго</option>
+                    </select>
+                  </label>
+                  <div class="theme-grid" id="settingsThemeGrid" role="radiogroup" aria-label="Теми оформлення" data-i18n-aria-label="settings.theme_group_aria">
+                    {% for theme in ui_themes %}
+                    <button type="button" class="theme-card" data-theme-card="{{ theme.code }}" role="radio" aria-checked="false" aria-label="{{ theme.code }}">
+                      <span class="theme-preview" style="--preview-accent: {{ theme.accent }}; --preview-bg: {{ theme.colors.1 }}; --preview-surface: {{ theme.colors.2 }};" aria-hidden="true">
+                        <span class="theme-preview-sidebar"></span>
+                        <span class="theme-preview-body">
+                          <span class="theme-preview-bar"></span>
+                          <span class="theme-preview-card"></span>
+                          <span class="theme-preview-dot"></span>
+                        </span>
+                      </span>
+                      <span class="theme-card-info">
+                        <span class="theme-card-name" data-i18n="{{ theme.name_key }}">{{ theme.name_key|cut:"theme." }}</span>
+                        <span class="theme-card-desc" data-i18n="{{ theme.desc_key }}"></span>
+                        <span class="theme-swatches" aria-hidden="true">
+                          <i style="background: {{ theme.colors.0 }}"></i>
+                          <i style="background: {{ theme.colors.1 }}"></i>
+                          <i style="background: {{ theme.colors.2 }}"></i>
+                        </span>
+                      </span>
+                      <span class="theme-selected" data-i18n="settings.selected">Selected</span>
+                    </button>
+                    {% endfor %}
+                  </div>
+                  <div class="accent-picker-row">
+                    <label class="settings-field accent-color-field" for="settingsAccentColor">
+                      <span data-i18n="settings.custom_accent">Власний акцентний колір</span>
+                      <span class="accent-color-control">
+                        <input id="settingsAccentColor" type="color" value="{{ ui_accent|default:'#a78bfa' }}" aria-label="Акцентний колір" data-i18n-aria-label="settings.custom_accent">
+                        <output id="settingsAccentValue" for="settingsAccentColor">{{ ui_accent|default:'#a78bfa' }}</output>
+                      </span>
+                    </label>
+                    <button type="button" class="settings-reset-theme" id="resetThemeButton" data-i18n="settings.reset_default">Reset to Default</button>
+                  </div>
+                  <p class="settings-note" data-i18n="settings.accent_hint">Обери власний акцент для кнопок, підсвічування та активних елементів. Зміни застосовуються одразу.</p>
+                  <p class="settings-note" data-i18n="settings.appearance_note">Зміна теми застосовується до цього акаунта.</p>
+                </article>
+              </section>
+
+              <section class="settings-panel" id="settingsLanguagePanel" role="tabpanel" aria-labelledby="settingsLanguageTab" data-settings-panel="language" hidden>
+                <article class="panel settings-card settings-language-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.language_title">Мова інтерфейсу</h2>
+                      <p data-i18n="settings.language_desc">Обери мову всього інтерфейсу MusicStudy. Зміни застосовуються одразу.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9Z"/></svg></span>
+                  </div>
+                  <div class="language-toolbar">
+                    <label class="language-search" for="languageSearch">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                      <input id="languageSearch" type="search" autocomplete="off" placeholder="Пошук мов…" data-i18n-placeholder="settings.language_search_placeholder" aria-label="Пошук мов" data-i18n-aria-label="settings.language_search_aria">
+                    </label>
+                    <button type="button" class="outline-button language-previous" id="restorePreviousLanguage" hidden data-i18n="settings.language_prev">Повернутися до попередньої мови</button>
+                  </div>
+                  <div class="language-current-row">
+                    <span data-i18n="settings.language_current">Поточна мова</span>
+                    <strong id="currentLanguageLabel">—</strong>
+                  </div>
+                  <p class="settings-note" data-i18n="settings.language_auto_note">Мова визначається автоматично за браузером, доки ти не обери її вручну. Вибір зберігається в акаунті.</p>
+                  <p class="settings-note language-fallback-note" id="languageFallbackNote" hidden data-i18n="settings.language_fallback_note">Для цієї мови ще немає повного перекладу — інтерфейс використовує англійську локаль. Файл перекладу можна додати до static/core/i18n/.</p>
+                  <div class="language-list" id="settingsLanguageList" role="listbox" aria-label="Доступні мови" data-i18n-aria-label="settings.language_list_aria"></div>
+                  <p class="language-empty" id="languageEmpty" hidden data-i18n="settings.language_empty">Жодна мова не відповідає пошуку.</p>
+                </article>
+              </section>
+
+              <section class="settings-panel" id="settingsPrivacyPanel" role="tabpanel" aria-labelledby="settingsPrivacyTab" data-settings-panel="privacy" hidden>
+                <article class="panel settings-card settings-privacy-card">
+                  <div class="settings-card-heading">
+                    <div>
+                      <h2 data-i18n="settings.privacy_title">Твій простір — приватний</h2>
+                      <p data-i18n="settings.privacy_desc">Особисті дані належать лише твоєму акаунту.</p>
+                    </div>
+                    <span class="settings-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                  </div>
+                  <div class="settings-privacy-message">
+                    <span aria-hidden="true">🔒</span>
+                    <p data-i18n="settings.privacy_message">Ім’я, електронна пошта та інтереси зберігаються окремо для кожного користувача. Їх не видно іншим акаунтам.</p>
+                  </div>
+                </article>
+              </section>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -348,41 +607,78 @@
 
   <dialog id="taskDialog">
     <form id="taskForm" method="dialog">
-      <h2>Нове завдання</h2>
-      <label>Назва<input id="taskName" required maxlength="60" placeholder="Наприклад: Повторити англійську"></label>
-      <label>Нагорода
+      <h2 data-i18n="task_dialog.title">Нове завдання</h2>
+      <label><span data-i18n="task_dialog.name">Назва</span><input id="taskName" required maxlength="60" placeholder="Наприклад: Повторити англійську" data-i18n-placeholder="task_dialog.name_placeholder"></label>
+      <label><span data-i18n="task_dialog.reward">Нагорода</span>
         <select id="taskXp">
           <option value="50">50 XP</option>
           <option value="100">100 XP</option>
           <option value="150">150 XP</option>
         </select>
       </label>
-      <div class="dialog-actions"><button type="button" id="cancelTask">Скасувати</button><button type="submit">Додати</button></div>
+      <label><span data-i18n="task_dialog.priority">Пріоритет</span>
+        <select id="taskPriority">
+          <option value="high" data-i18n="priority.high">High Priority</option>
+          <option value="medium" selected data-i18n="priority.medium">Medium Priority</option>
+          <option value="low" data-i18n="priority.low">Low Priority</option>
+        </select>
+      </label>
+      <div class="dialog-actions"><button type="button" id="cancelTask" data-i18n="common.cancel">Скасувати</button><button type="submit" data-i18n="task_dialog.add">Додати</button></div>
     </form>
   </dialog>
 
-  <dialog id="packDialog">
+  <div class="levelup-overlay" id="levelUpOverlay" hidden>
+    <div class="levelup-backdrop" aria-hidden="true"></div>
+    <div class="levelup-rays" aria-hidden="true"></div>
+    <div class="levelup-particles" id="levelUpParticles" aria-hidden="true"></div>
+    <div class="levelup-card" role="dialog" aria-modal="true" aria-labelledby="levelUpTitle" aria-describedby="levelUpText">
+      <div class="levelup-aura" aria-hidden="true"></div>
+      <p class="levelup-kicker" data-i18n="levelup.kicker">MILESTONE</p>
+      <h2 class="levelup-title" id="levelUpTitle" data-i18n="levelup.title">LEVEL UP!</h2>
+      <div class="levelup-badge" aria-hidden="true">
+        <span data-i18n="levelup.badge_label">LEVEL</span>
+        <strong id="levelUpNumber">2</strong>
+      </div>
+      <p class="levelup-text" id="levelUpText">You've reached Level 2!</p>
+      <p class="levelup-jump" id="levelUpJump" hidden></p>
+      <p class="levelup-quote" data-i18n="levelup.quote">Make every step count.</p>
+      <div class="levelup-actions">
+        <button type="button" id="levelUpContinue" class="levelup-continue" data-i18n="levelup.continue">Continue</button>
+        <button type="button" id="levelUpSoundToggle" class="levelup-sound" aria-pressed="true">
+          <svg class="levelup-sound-icon icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M18.5 6.5a9 9 0 0 1 0 11"/></svg>
+          <svg class="levelup-sound-icon icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+          <span id="levelUpSoundLabel">Звук увімкнено</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="packDialog" aria-labelledby="resultTitle">
     <div class="pack-result">
       <div class="pack-rip-stage" id="packRipStage">
-        <button type="button" class="pack-sound-toggle" id="packSoundToggle" aria-pressed="true">🔊 Звук увімкнено</button>
-        <button type="button" class="pack-rip" id="packRip" aria-label="Проведіть паком вліво, щоб розірвати">
+        <button type="button" class="pack-sound-toggle" id="packSoundToggle" aria-pressed="true">🔊 <span data-i18n="packs.sound_on">Звук увімкнено</span></button>
+        <button type="button" class="pack-rip" id="packRip" aria-label="Проведіть паком вліво, щоб розірвати" data-i18n-aria-label="packs.rip_aria">
           <span class="pack-rip-art"></span>
           <span class="pack-rip-tear" aria-hidden="true"></span>
-          <span class="pack-rip-instruction">← Проведи вліво, щоб розірвати</span>
+          <span class="pack-rip-instruction" data-i18n="packs.rip_instruction">← Проведи вліво, щоб розірвати</span>
         </button>
         <div class="pack-rip-track" aria-hidden="true"><span id="packRipProgress"></span></div>
-        <p id="packRipHint" role="status">Затисни пак і потягни вліво</p>
+        <p id="packRipHint" role="status" data-i18n="packs.rip_hint">Затисни пак і потягни вліво</p>
       </div>
       <div class="pack-reveal-content" id="packRevealContent" hidden>
         <div class="result-cover" id="resultCover"><span>●</span></div>
-        <h2 id="resultTitle">Mystery album</h2>
+        <h2 id="resultTitle" data-i18n="packs.mystery_album">Mystery album</h2>
         <p id="resultArtist"></p>
-        <button id="closePack">Додати до колекції</button>
+        <button id="closePack" class="outline-button" data-i18n="packs.add_to_collection">Додати до колекції</button>
       </div>
     </div>
   </dialog>
 
   {{ request.user.pk|json_script:"skillup-user-id" }}
-  <script src="{% static 'core/js/app.js' %}?v=collection-music-panel-1"></script>
+  {{ ui_languages|json_script:"skillup-languages" }}
+  {{ ui_available_languages|json_script:"skillup-available-languages" }}
+  {{ ui_preferences|json_script:"skillup-preferences" }}
+  {{ ui_themes|json_script:"skillup-themes" }}
+  <script src="{% static 'core/js/app.js' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-1"></script>
 </body>
 </html>

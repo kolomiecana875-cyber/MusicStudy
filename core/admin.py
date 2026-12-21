@@ -26,6 +26,7 @@ from .models import (
     Processor,
     Reward,
     StorageDrive,
+    TaskCompletion,
     UserPhoto,
     UserProgress,
     UserReward,
@@ -621,6 +622,14 @@ class UserProgressAdmin(admin.ModelAdmin):
 
 @admin.register(UserTask)
 class UserTaskAdmin(admin.ModelAdmin):
-    list_display = ("name", "user", "xp", "is_done", "created_at")
-    list_filter = ("is_done",)
+    list_display = ("name", "user", "xp", "priority", "is_done", "completed_at", "created_at")
+    list_filter = ("is_done", "priority")
     search_fields = ("name", "user__username")
+
+
+@admin.register(TaskCompletion)
+class TaskCompletionAdmin(admin.ModelAdmin):
+    list_display = ("task_name", "user", "xp", "priority", "completed_at")
+    list_filter = ("priority", "completed_at")
+    search_fields = ("task_name", "user__username")
+    date_hierarchy = "completed_at"

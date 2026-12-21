@@ -1,32 +1,38 @@
 {% load static %}
 <!doctype html>
-<html lang="uk">
+<html lang="uk" dir="ltr" data-theme="midnight" data-available-languages="{{ ui_available_languages|join:',' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Реєстрація · MusicStudy</title>
-  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-1">
+  <script src="{% static 'core/js/auth.js' %}?v=themes-i18n-1"></script>
 </head>
-<body class="auth-page">
+<body class="auth-page" data-auth-page="register">
   <main class="auth-card">
     <a class="auth-brand" href="{% url 'login' %}" aria-label="MusicStudy">
       <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
     </a>
-    <h1>Створи свій простір</h1>
-    <p class="auth-intro">Твій прогрес і фото зберігатимуться окремо в акаунті.</p>
+    <h1 data-i18n="auth.register_title">Створи свій простір</h1>
+    <p class="auth-intro" data-i18n="auth.register_intro">Твій прогрес і фото зберігатимуться окремо в акаунті.</p>
     <form method="post" class="auth-form">
       {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="auth-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
       {% for field in form %}
         <label class="auth-field" for="{{ field.id_for_label }}">
-          <span>{{ field.label }}</span>
+          <span data-i18n="{% if field.name == 'username' %}auth.username{% elif field.name == 'password1' or field.name == 'password' %}auth.password{% elif field.name == 'password2' %}auth.password_confirm{% endif %}">{{ field.label }}</span>
           {{ field }}
-          {% if field.help_text %}<small>{{ field.help_text|safe }}</small>{% endif %}
+          {% if field.help_text %}
+            <small{% if field.name == 'password1' %} data-i18n="auth.password_help"{% elif field.name == 'password2' %} data-i18n="auth.password_confirm_help"{% endif %}>{{ field.help_text|safe }}</small>
+          {% endif %}
           {% if field.errors %}<span class="auth-errors">{{ field.errors }}</span>{% endif %}
         </label>
       {% endfor %}
-      <button class="auth-submit" type="submit">Створити акаунт</button>
+      <button class="auth-submit" type="submit" data-i18n="auth.register_submit">Створити акаунт</button>
     </form>
-    <p class="auth-switch">Вже маєш акаунт? <a href="{% url 'login' %}">Увійти</a></p>
+    <p class="auth-switch"><span data-i18n="auth.register_switch">Вже маєш акаунт?</span> <a href="{% url 'login' %}" data-i18n="auth.register_switch_link">Увійти</a></p>
   </main>
 </body>
 </html>

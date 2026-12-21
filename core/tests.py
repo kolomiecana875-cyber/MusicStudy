@@ -1,6 +1,7 @@
 import gc
 import json
 import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 from io import BytesIO
 from unittest.mock import MagicMock, patch
@@ -12,6 +13,7 @@ from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from .models import (
@@ -22,11 +24,14 @@ from .models import (
     PackPhoto,
     PackReward,
     Reward,
+    TaskCompletion,
     UserPhoto,
     UserProgress,
     UserReward,
+    UserSettings,
     UserTask,
 )
+from .views import _level_for_xp
 
 
 class ProfilePhotoTests(TestCase):
@@ -87,6 +92,7 @@ class ProfilePhotoTests(TestCase):
         response = self.client.get(reverse("profile-photo"))
         self.assertEqual(response.status_code, 302)
 
+
     def test_pack_draws_a_configured_reward_and_records_it(self):
         pack = MysteryPack.objects.create(name="Vinyl Mystery Pack")
         rewards = [
@@ -138,6 +144,83 @@ class ProfilePhotoTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 UserReward.objects.create(user=self.owner, pack=pack, reward=reward)
+
+
+class UserSettingsApiTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="settings-owner",
+            password="Test-pass-951",
+            first_name="Olena",
+            last_name="Koval",
+            email="olena@example.com",
+        )
+        self.other_user = User.objects.create_user(
+            username="settings-other",
+            password="Test-pass-952",
+            first_name="Iryna",
+            last_name="Bondar",
+            email="iryna@example.com",
+        )
+        self.url = reverse("user-settings")
+
+    def test_settings_are_saved_and_returned_only_for_the_logged_in_user(self):
+        self.client.force_login(self.owner)
+        initial = self.client.get(self.url)
+        self.assertEqual(initial.status_code, 200)
+        self.assertEqual(initial.json()["profile"], {
+            "first_name": "Olena",
+            "last_name": "Koval",
+            "email": "olena@example.com",
+        })
+
+        response = self.client.post(
+            self.url,
+            data=json.dumps({
+                "first_name": "Olena",
+                "last_name": "Koval",
+                "email": "olena.new@example.com",
+                "interests": ["Музика", "Фотографія", "музика"],
+                "weekly_summary": True,
+                "study_reminders": False,
+                "appearance": "indigo",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["preferences"]["interests"], ["Музика", "Фотографія"])
+        self.assertEqual(response.json()["preferences"]["appearance"], "indigo")
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.email, "olena.new@example.com")
+
+        self.client.force_login(self.other_user)
+        other_response = self.client.get(self.url)
+        self.assertEqual(other_response.status_code, 200)
+        self.assertEqual(other_response.json()["profile"]["email"], "iryna@example.com")
+        self.assertEqual(other_response.json()["preferences"]["interests"], [])
+        self.assertEqual(UserSettings.objects.count(), 2)
+
+    def test_rejects_invalid_email_and_requires_login(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            self.url,
+            data=json.dumps({
+                "first_name": "Olena",
+                "last_name": "Koval",
+                "email": "not-an-email",
+                "interests": [],
+                "weekly_summary": False,
+                "study_reminders": False,
+                "appearance": "violet",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.email, "olena@example.com")
+
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
 
 
 class MysteryPackApiTests(TestCase):
@@ -646,12 +729,21 @@ class MusicChatApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<section class="page" id="diary">', html=False)
         self.assertContains(response, 'id="motivationQuote"', html=False)
+        self.assertContains(response, "Переказ реальних промов (не дослівні цитати)")
+        self.assertContains(response, 'id="settings"', html=False)
+        self.assertContains(response, 'data-page="settings"', html=False)
+        self.assertContains(response, 'data-settings-api="/api/settings/"', html=False)
         self.assertContains(response, "Музичний помічник")
         self.assertContains(response, "Підбір треків за настроєм, жанром і вайбом")
         self.assertContains(response, 'id="toggleMusicChat"', html=False)
         self.assertContains(response, 'data-music-chat-api="/api/music-chat/"', html=False)
-        self.assertContains(response, "styles.css?v=collection-tablet-grid-3-3", html=False)
-        self.assertContains(response, "app.js?v=collection-music-panel-1", html=False)
+        self.assertContains(response, "styles.css?v=tasks-calendar-levelup-2", html=False)
+        self.assertContains(response, "app.js?v=tasks-calendar-levelup-2", html=False)
+        self.assertContains(response, 'data-calendar-api="/api/calendar/"', html=False)
+        self.assertContains(response, 'id="taskCalendar"', html=False)
+        self.assertContains(response, 'id="taskPriority"', html=False)
+        self.assertContains(response, 'id="levelUpOverlay"', html=False)
+        self.assertContains(response, "Make every step count.", html=False)
         self.assertNotContains(response, "комплектуючі")
 
     def test_chat_requires_login(self):
@@ -959,3 +1051,669 @@ class AlbumTrackTests(TestCase):
         self.assertFalse(default_storage.exists(audio_name))
         self.assertTrue(Pack.objects.filter(pk=pack.pk).exists())
         self.assertTrue(PackPhoto.objects.filter(pk=photo.pk).exists())
+
+
+class TaskPriorityTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="priority-owner", password="Test-pass-960")
+        self.other = User.objects.create_user(username="priority-other", password="Test-pass-961")
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse("initialize-user-progress"),
+            data=json.dumps({"xp": 200, "tasks": []}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def post_json(self, url, payload):
+        return self.client.post(url, data=json.dumps(payload), content_type="application/json")
+
+    def create_task(self, name="Завдання", xp=50, priority=None):
+        payload = {"name": name, "xp": xp}
+        if priority is not None:
+            payload["priority"] = priority
+        return self.post_json(reverse("create-user-task"), payload)
+
+    def test_create_task_with_priority_default_and_invalid(self):
+        response = self.create_task("Високий", 100, "high")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["task"]["priority"], "high")
+        self.assertEqual(response.json()["task"]["xp"], 100)
+        self.assertEqual(UserTask.objects.get(pk=response.json()["task"]["id"]).priority, "high")
+
+        response = self.create_task("Без пріоритету", 50)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["task"]["priority"], "medium")
+        self.assertEqual(
+            UserTask.objects.get(pk=response.json()["task"]["id"]).priority,
+            "medium",
+        )
+
+        response = self.create_task("Поганий", 50, "urgent")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(UserTask.objects.filter(name="Поганий").count(), 0)
+
+    def test_initialize_progress_stores_priorities_and_rejects_invalid(self):
+        newcomer = User.objects.create_user(username="priority-newcomer", password="Test-pass-962")
+        self.client.force_login(newcomer)
+        response = self.post_json(
+            reverse("initialize-user-progress"),
+            {
+                "xp": 500,
+                "tasks": [
+                    {"name": "Термінове", "xp": 50, "done": False, "priority": "high"},
+                    {"name": "Звичайне", "xp": 50, "done": False},
+                    {"name": "Колись", "xp": 50, "done": False, "priority": "low"},
+                ],
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["level"], 2)
+        self.assertEqual([task["priority"] for task in payload["tasks"]], ["high", "medium", "low"])
+        self.assertTrue(all("completed_at" in task for task in payload["tasks"]))
+
+        invalid_user = User.objects.create_user(username="priority-invalid", password="Test-pass-963")
+        self.client.force_login(invalid_user)
+        response = self.post_json(
+            reverse("initialize-user-progress"),
+            {
+                "xp": 200,
+                "tasks": [{"name": "Невідоме", "xp": 50, "done": False, "priority": "critical"}],
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(UserProgress.objects.filter(user=invalid_user, initialized=True).exists())
+        self.assertFalse(UserTask.objects.filter(user=invalid_user).exists())
+
+    def test_update_task_priority_and_isolation(self):
+        task_id = self.create_task("Пріоритетне", 50, "medium").json()["task"]["id"]
+        response = self.post_json(
+            reverse("update-user-task-priority", args=[task_id]),
+            {"priority": "high"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(UserTask.objects.get(pk=task_id).priority, "high")
+        self.assertEqual(response.json()["tasks"][0]["priority"], "high")
+        self.assertEqual(response.json()["level"], 1)
+
+        response = self.post_json(
+            reverse("update-user-task-priority", args=[task_id]),
+            {"priority": "urgent"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(UserTask.objects.get(pk=task_id).priority, "high")
+
+        self.client.force_login(self.other)
+        response = self.post_json(
+            reverse("update-user-task-priority", args=[task_id]),
+            {"priority": "low"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(UserTask.objects.get(pk=task_id).priority, "high")
+
+        response = self.post_json(
+            reverse("update-user-task-priority", args=[999999]),
+            {"priority": "low"},
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_legacy_tasks_default_to_medium_and_progress_payload_has_level(self):
+        legacy = UserTask.objects.create(user=self.owner, name="Старе завдання", xp=50)
+        self.assertEqual(legacy.priority, "medium")
+        UserProgress.objects.filter(user=self.owner).update(xp=8500)
+        response = self.client.get(reverse("user-progress"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["level"], 18)
+        self.assertEqual(data["xp"], 8500)
+        task_payload = next(task for task in data["tasks"] if task["id"] == legacy.pk)
+        self.assertEqual(task_payload["priority"], "medium")
+        self.assertIsNone(task_payload["completed_at"])
+
+
+class TaskCalendarApiTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="calendar-owner", password="Test-pass-970")
+        self.other = User.objects.create_user(username="calendar-other", password="Test-pass-971")
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse("initialize-user-progress"),
+            data=json.dumps({"xp": 200, "tasks": []}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def create_task(self, name, xp=50, priority="medium"):
+        return UserTask.objects.create(user=self.owner, name=name, xp=xp, priority=priority)
+
+    def toggle(self, task):
+        self.client.force_login(self.owner)
+        return self.client.post(reverse("toggle-user-task", args=[task.pk]))
+
+    def calendar(self, year=None, month=None):
+        params = {}
+        if year is not None:
+            params["year"] = year
+        if month is not None:
+            params["month"] = month
+        return self.client.get(reverse("task-calendar"), params)
+
+    def make_completion(self, user, name, xp, priority, when):
+        return TaskCompletion.objects.create(
+            user=user,
+            task_name=name,
+            xp=xp,
+            priority=priority,
+            completed_at=when,
+        )
+
+    def test_completed_task_is_recorded_on_todays_calendar(self):
+        task = self.create_task("Розв'язати 10 задач", 100, "high")
+        response = self.toggle(task)
+        self.assertEqual(response.status_code, 200)
+        today = timezone.localdate().isoformat()
+        data = self.calendar().json()
+        self.assertEqual(data["today"], today)
+        self.assertEqual(
+            data["stats"],
+            {
+                "completed_count": 1,
+                "active_days": 1,
+                "xp_earned": 100,
+                "best_day_count": 1,
+            },
+        )
+        self.assertEqual(len(data["days"]), 1)
+        day = data["days"][0]
+        self.assertEqual(day["date"], today)
+        self.assertEqual(day["count"], 1)
+        self.assertEqual(day["xp"], 100)
+        self.assertEqual(day["tasks"][0]["name"], "Розв'язати 10 задач")
+        self.assertEqual(day["tasks"][0]["xp"], 100)
+        self.assertEqual(day["tasks"][0]["priority"], "high")
+
+    def test_unchecking_removes_completion_and_delete_keeps_history(self):
+        task = self.create_task("Історія", 50, "low")
+        self.toggle(task)
+        self.assertEqual(TaskCompletion.objects.filter(user=self.owner, task=task).count(), 1)
+
+        response = self.toggle(task)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["xp"], 200)
+        self.assertEqual(TaskCompletion.objects.filter(user=self.owner, task=task).count(), 0)
+        data = self.calendar().json()
+        self.assertEqual(data["days"], [])
+        self.assertEqual(data["stats"]["completed_count"], 0)
+
+        self.toggle(task)
+        completion = TaskCompletion.objects.get(user=self.owner, task=task)
+        delete_response = self.client.delete(reverse("delete-user-task", args=[task.pk]))
+        self.assertEqual(delete_response.status_code, 200)
+        completion.refresh_from_db()
+        self.assertIsNone(completion.task)
+        self.assertEqual(completion.task_name, "Історія")
+        self.assertEqual(completion.priority, "low")
+        data = self.calendar().json()
+        self.assertEqual(data["stats"]["completed_count"], 1)
+        self.assertEqual(data["days"][0]["date"], timezone.localdate().isoformat())
+
+    def test_calendar_groups_tasks_by_day_and_month_with_stats(self):
+        tz = timezone.get_current_timezone()
+        when_one = timezone.make_aware(datetime(2025, 3, 5, 10, 0), tz)
+        when_two = timezone.make_aware(datetime(2025, 3, 5, 15, 30), tz)
+        when_three = timezone.make_aware(datetime(2025, 3, 12, 9, 15), tz)
+        when_other_month = timezone.make_aware(datetime(2025, 2, 27, 12, 0), tz)
+        self.make_completion(self.owner, "Перше", 50, "high", when_one)
+        self.make_completion(self.owner, "Друге", 150, "medium", when_two)
+        self.make_completion(self.owner, "Третє", 100, "low", when_three)
+        self.make_completion(self.owner, "Лютневе", 50, "medium", when_other_month)
+        self.make_completion(self.other, "Чуже", 50, "high", when_one)
+
+        march = self.calendar(2025, 3).json()
+        self.assertEqual((march["year"], march["month"]), (2025, 3))
+        self.assertEqual([day["date"] for day in march["days"]], ["2025-03-05", "2025-03-12"])
+        self.assertEqual(march["days"][0]["count"], 2)
+        self.assertEqual(march["days"][0]["xp"], 200)
+        self.assertEqual(
+            [task["name"] for task in march["days"][0]["tasks"]],
+            ["Перше", "Друге"],
+        )
+        self.assertEqual(march["days"][1]["count"], 1)
+        self.assertEqual(
+            march["stats"],
+            {
+                "completed_count": 3,
+                "active_days": 2,
+                "xp_earned": 300,
+                "best_day_count": 2,
+            },
+        )
+
+        february = self.calendar(2025, 2).json()
+        self.assertEqual([day["date"] for day in february["days"]], ["2025-02-27"])
+        self.assertEqual(february["stats"]["completed_count"], 1)
+
+        empty = self.calendar(2024, 1).json()
+        self.assertEqual(empty["days"], [])
+        self.assertEqual(
+            empty["stats"],
+            {"completed_count": 0, "active_days": 0, "xp_earned": 0, "best_day_count": 0},
+        )
+
+    def test_calendar_rejects_invalid_month_or_year(self):
+        invalid_params = (
+            {"year": "1999", "month": "1"},
+            {"year": "2025", "month": "13"},
+            {"year": "2025", "month": "0"},
+            {"year": "abc", "month": "1"},
+            {"year": "2025", "month": "abc"},
+            {"year": "2025"},
+            {"month": "5"},
+        )
+        for params in invalid_params:
+            response = self.client.get(reverse("task-calendar"), params)
+            self.assertEqual(response.status_code, 400, params)
+            self.assertIn("error", response.json())
+
+    def test_calendar_requires_authentication(self):
+        self.client.logout()
+        response = self.calendar()
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_initialize_progress_records_completed_tasks_in_calendar(self):
+        newcomer = User.objects.create_user(username="calendar-newcomer", password="Test-pass-972")
+        self.client.force_login(newcomer)
+        response = self.client.post(
+            reverse("initialize-user-progress"),
+            data=json.dumps({
+                "xp": 250,
+                "tasks": [
+                    {"name": "Готове", "xp": 50, "done": True, "priority": "low"},
+                    {"name": "Активне", "xp": 50, "done": False, "priority": "high"},
+                ],
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        completion = TaskCompletion.objects.get(user=newcomer)
+        self.assertEqual(completion.task_name, "Готове")
+        self.assertEqual(completion.priority, "low")
+        self.assertEqual(
+            timezone.localtime(completion.completed_at).date(),
+            timezone.localdate(),
+        )
+        done_task = UserTask.objects.get(user=newcomer, name="Готове")
+        self.assertIsNotNone(done_task.completed_at)
+        self.assertEqual(
+            response.json()["tasks"][0]["completed_at"],
+            done_task.completed_at.isoformat(),
+        )
+        data = self.calendar().json()
+        self.assertEqual(data["stats"]["completed_count"], 1)
+
+
+class LevelUpApiTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(username="levelup-owner", password="Test-pass-980")
+        self.other = User.objects.create_user(username="levelup-other", password="Test-pass-981")
+
+    def initialize(self, xp, tasks=None, user=None):
+        self.client.force_login(user or self.owner)
+        response = self.client.post(
+            reverse("initialize-user-progress"),
+            data=json.dumps({"xp": xp, "tasks": tasks or []}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_level_formula_matches_client_rules(self):
+        self.assertEqual(_level_for_xp(0), 1)
+        self.assertEqual(_level_for_xp(499), 1)
+        self.assertEqual(_level_for_xp(500), 2)
+        self.assertEqual(_level_for_xp(8500), 18)
+        self.assertEqual(_level_for_xp(2400), 5)
+        self.assertEqual(_level_for_xp(1900) - _level_for_xp(800), 2)
+
+    def test_toggle_without_reaching_threshold_has_no_level_up(self):
+        task = UserTask.objects.create(user=self.owner, name="Крок", xp=50)
+        self.initialize(200)
+        response = self.client.post(reverse("toggle-user-task", args=[task.pk]))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["xp"], 250)
+        self.assertEqual(data["level"], 1)
+        self.assertIsNone(data["level_up"])
+
+    def test_toggle_crossing_threshold_reports_level_up_once(self):
+        task = UserTask.objects.create(
+            user=self.owner,
+            name="Стрибок",
+            xp=50,
+            priority="high",
+        )
+        initial = self.initialize(480)
+        self.assertEqual(initial.json()["level"], 1)
+
+        response = self.client.post(reverse("toggle-user-task", args=[task.pk]))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["xp"], 530)
+        self.assertEqual(data["level"], 2)
+        self.assertEqual(data["level_up"], {"from": 1, "to": 2, "gained": 1})
+        self.assertEqual(TaskCompletion.objects.filter(user=self.owner, task=task).count(), 1)
+
+        response = self.client.post(reverse("toggle-user-task", args=[task.pk]))
+        data = response.json()
+        self.assertEqual(data["xp"], 480)
+        self.assertEqual(data["level"], 1)
+        self.assertIsNone(data["level_up"])
+        self.assertEqual(TaskCompletion.objects.filter(user=self.owner, task=task).count(), 0)
+
+        # Completing the same task again awards XP once and reports the fresh level-up.
+        self.client.post(reverse("toggle-user-task", args=[task.pk]))
+        self.assertEqual(UserProgress.objects.get(user=self.owner).xp, 530)
+        self.assertEqual(TaskCompletion.objects.filter(user=self.owner, task=task).count(), 1)
+
+    def test_toggle_other_users_task_returns_404(self):
+        task = UserTask.objects.create(user=self.other, name="Чуже", xp=50)
+        self.initialize(200)
+        response = self.client.post(reverse("toggle-user-task", args=[task.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(UserProgress.objects.get(user=self.owner).xp, 200)
+        self.assertFalse(UserTask.objects.get(pk=task.pk).is_done)
+        self.assertFalse(TaskCompletion.objects.filter(task=task).exists())
+
+    def test_initialize_response_exposes_level_for_existing_xp(self):
+        response = self.initialize(8500)
+        data = response.json()
+        self.assertEqual(data["level"], 18)
+        self.assertEqual(data["xp"], 8500)
+
+
+class InterfacePreferencesTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="prefs-owner",
+            password="Test-pass-971",
+            email="prefs-owner@example.com",
+        )
+        self.other_user = User.objects.create_user(
+            username="prefs-other",
+            password="Test-pass-972",
+            email="prefs-other@example.com",
+        )
+        self.preferences_url = reverse("user-preferences")
+        self.settings_url = reverse("user-settings")
+        self.home_url = reverse("home")
+
+    def post_preferences(self, payload):
+        return self.client.post(
+            self.preferences_url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+
+    def full_settings_payload(self, **overrides):
+        payload = {
+            "first_name": "Olena",
+            "last_name": "Koval",
+            "email": "prefs-owner@example.com",
+            "interests": ["Музика"],
+            "weekly_summary": False,
+            "study_reminders": False,
+            "appearance": "violet",
+        }
+        payload.update(overrides)
+        return self.client.post(
+            self.settings_url,
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+
+    def test_preferences_endpoint_saves_theme_accent_and_language_per_user(self):
+        self.client.force_login(self.owner)
+        response = self.post_preferences({
+            "theme": "light",
+            "accent_color": "#12AB34",
+            "language": "en-US",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["preferences"], {
+            "appearance": "violet",
+            "theme": "light",
+            "accent_color": "#12ab34",
+            "language": "en",
+        })
+        owner_settings = UserSettings.objects.get(user=self.owner)
+        self.assertEqual(owner_settings.theme, "light")
+        self.assertEqual(owner_settings.accent_color, "#12ab34")
+        self.assertEqual(owner_settings.language, "en")
+
+        home = self.client.get(self.home_url)
+        self.assertContains(home, 'data-theme="light"', html=False)
+        self.assertContains(home, 'data-accent="#12ab34"', html=False)
+        self.assertContains(home, 'lang="en"', html=False)
+        self.assertContains(home, 'dir="ltr"', html=False)
+
+        # Clearing optional values returns to defaults and auto-detection.
+        cleared = self.post_preferences({"theme": "midnight", "accent_color": "", "language": ""})
+        self.assertEqual(cleared.status_code, 200)
+        self.assertEqual(cleared.json()["preferences"]["accent_color"], "")
+        self.assertEqual(cleared.json()["preferences"]["language"], "")
+
+        self.client.force_login(self.other_user)
+        other = self.client.get(self.settings_url).json()["preferences"]
+        self.assertEqual(other["theme"], "midnight")
+        self.assertEqual(other["accent_color"], "")
+        self.assertEqual(other["language"], "")
+        self.client.force_login(self.owner)
+        self.assertEqual(UserSettings.objects.get(user=self.other_user).theme, "midnight")
+
+    def test_preferences_endpoint_validates_input_and_requires_login(self):
+        self.client.force_login(self.owner)
+        for payload in (
+            {"theme": "neon-unicorn"},
+            {"theme": 42},
+            {"accent_color": "purple"},
+            {"accent_color": "#fff"},
+            {"accent_color": "#1234567"},
+            {"language": "not-a-language"},
+            {"language": 7},
+            {"appearance": "neon"},
+            {"unknown": True},
+        ):
+            response = self.post_preferences(payload)
+            self.assertEqual(response.status_code, 400, msg=payload)
+
+        malformed = self.client.post(
+            self.preferences_url, data="{", content_type="application/json"
+        )
+        self.assertEqual(malformed.status_code, 400)
+        self.assertEqual(self.client.get(self.preferences_url).status_code, 405)
+        self.assertFalse(UserSettings.objects.filter(user=self.owner).exists())
+
+        self.client.logout()
+        self.assertEqual(self.post_preferences({"theme": "ocean"}).status_code, 302)
+        self.assertFalse(UserSettings.objects.filter(user=self.owner).exists())
+
+    def test_settings_endpoint_supports_ui_preferences_and_keeps_backward_compatibility(self):
+        self.client.force_login(self.owner)
+        response = self.full_settings_payload(
+            theme="emerald",
+            accent_color="#00ffaa",
+            language="de",
+            appearance="indigo",
+        )
+        self.assertEqual(response.status_code, 200)
+        preferences = response.json()["preferences"]
+        self.assertEqual(preferences["theme"], "emerald")
+        self.assertEqual(preferences["accent_color"], "#00ffaa")
+        self.assertEqual(preferences["language"], "de")
+        self.assertEqual(preferences["appearance"], "indigo")
+
+        # Older clients that do not send the new fields keep saved UI values.
+        preserved = self.client.post(
+            self.settings_url,
+            data=json.dumps({
+                "first_name": "Olena",
+                "last_name": "Koval",
+                "email": "changed@example.com",
+                "interests": ["Музика"],
+                "weekly_summary": False,
+                "study_reminders": False,
+                "appearance": "indigo",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(preserved.status_code, 200)
+        self.assertEqual(preserved.json()["preferences"]["theme"], "emerald")
+        self.assertEqual(preserved.json()["preferences"]["accent_color"], "#00ffaa")
+        self.assertEqual(preserved.json()["preferences"]["language"], "de")
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.email, "changed@example.com")
+
+        invalid = self.full_settings_payload(theme="unknown-theme")
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(UserSettings.objects.get(user=self.owner).theme, "emerald")
+
+    def test_home_autodetects_browser_language_and_marks_rtl(self):
+        self.client.force_login(self.owner)
+        rtl = self.client.get(self.home_url, HTTP_ACCEPT_LANGUAGE="ar-EG,ar;q=0.9,en;q=0.8")
+        self.assertContains(rtl, 'lang="ar"', html=False)
+        self.assertContains(rtl, 'dir="rtl"', html=False)
+        self.assertContains(rtl, 'data-theme="midnight"', html=False)
+
+        english = self.client.get(self.home_url, HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9")
+        self.assertContains(english, 'lang="en"', html=False)
+        self.assertContains(english, 'dir="ltr"', html=False)
+
+        # An explicit saved choice overrides the browser header.
+        self.owner.skillup_settings.language = "he"
+        self.owner.skillup_settings.save(update_fields=["language"])
+        saved = self.client.get(self.home_url, HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9")
+        self.assertContains(saved, 'lang="he"', html=False)
+        self.assertContains(saved, 'dir="rtl"', html=False)
+
+    def test_home_renders_ten_theme_cards_and_language_controls(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(self.home_url)
+        expected_themes = [
+            "midnight", "pure-black", "dark-blue", "ocean", "rose",
+            "lavender", "emerald", "sunset", "cherry", "light",
+        ]
+        for code in expected_themes:
+            self.assertContains(response, f'data-theme-card="{code}"', html=False)
+        self.assertContains(response, 'id="settingsAccentColor"', html=False)
+        self.assertContains(response, 'id="resetThemeButton"', html=False)
+        self.assertContains(response, 'id="languageSearch"', html=False)
+        self.assertContains(response, 'id="restorePreviousLanguage"', html=False)
+        self.assertContains(response, 'id="skillup-themes"', html=False)
+        self.assertContains(response, 'id="skillup-languages"', html=False)
+        self.assertContains(response, "styles.css?v=tasks-calendar-levelup-2&rev=themes-i18n-1", html=False)
+        self.assertContains(response, "app.js?v=tasks-calendar-levelup-2&rev=themes-i18n-1", html=False)
+
+    def test_auth_pages_have_theme_and_i18n_hooks(self):
+        login = self.client.get(reverse("login"))
+        self.assertEqual(login.status_code, 200)
+        self.assertContains(login, 'data-theme="midnight"', html=False)
+        self.assertContains(login, 'data-i18n="auth.login_title"', html=False)
+        self.assertContains(login, "auth.js?v=themes-i18n-1", html=False)
+        self.assertContains(login, "Увійти")
+
+        register = self.client.get(reverse("register"))
+        self.assertEqual(register.status_code, 200)
+        self.assertContains(register, 'data-i18n="auth.register_title"', html=False)
+        self.assertContains(register, 'data-i18n="auth.password_help"', html=False)
+        self.assertContains(register, 'data-i18n="auth.password_confirm"', html=False)
+        self.assertContains(register, "auth.js?v=themes-i18n-1", html=False)
+
+    def test_theme_and_i18n_assets_cover_required_features(self):
+        base = Path(__file__).resolve().parent.parent
+        en = json.loads((base / "static/core/i18n/en.json").read_text(encoding="utf-8"))
+        uk = json.loads((base / "static/core/i18n/uk.json").read_text(encoding="utf-8"))
+        plural = ("_zero", "_one", "_two", "_few", "_many", "_other")
+
+        def base_key(key):
+            for suffix in plural:
+                if key.endswith(suffix):
+                    return key[: -len(suffix)]
+            return key
+
+        en_bases = {base_key(key) for key in en}
+        uk_bases = {base_key(key) for key in uk}
+        self.assertEqual(en_bases - uk_bases, set())
+        self.assertEqual(uk_bases - en_bases, set())
+        import re
+        placeholder = re.compile(r"\{(\w+)\}")
+        for key in en:
+            if key in uk:
+                self.assertEqual(
+                    sorted(placeholder.findall(en[key])),
+                    sorted(placeholder.findall(uk[key])),
+                    msg=key,
+                )
+        for plural_base in ("tasks.count", "tasks.completed", "calendar.completed"):
+            self.assertIn(f"{plural_base}_one", uk)
+            self.assertIn(f"{plural_base}_few", uk)
+            self.assertIn(f"{plural_base}_many", uk)
+            self.assertIn(f"{plural_base}_other", uk)
+
+        templates = [
+            base / "templates/core/home.html",
+            base / "templates/registration/login.html",
+            base / "templates/registration/register.html",
+        ]
+        used_keys = set()
+        for template_path in templates:
+            text = template_path.read_text(encoding="utf-8")
+            for match in re.findall(r'data-i18n(?:-[a-z-]+)?="([^"{]+)"', text):
+                used_keys.add(match)
+        missing = sorted(key for key in used_keys if key not in en)
+        self.assertEqual(missing, [])
+
+        css = (base / "static/core/css/styles.css").read_text(encoding="utf-8")
+        for code in (
+            "midnight", "pure-black", "dark-blue", "ocean", "rose",
+            "lavender", "emerald", "sunset", "cherry", "light",
+        ):
+            self.assertIn(f'html[data-theme="{code}"]', css)
+        self.assertIn('html[data-theme="light"]', css)
+        self.assertIn("direction: rtl", css)
+        self.assertIn("#packDialog", css)
+        self.assertIn("-webkit-line-clamp", css)
+        self.assertIn(".is-expanded", css)
+
+        app_js = (base / "static/core/js/app.js").read_text(encoding="utf-8")
+        for marker in (
+            "function t(",
+            "function tn(",
+            "function initInterfacePreferences",
+            "function setTheme(",
+            "function setAccent(",
+            "function resetThemeToDefault(",
+            "function changeLanguage(",
+            "function updatePackResultOverflow(",
+            "function setupPackResultHandlers(",
+            "async function initApp(",
+        ):
+            self.assertIn(marker, app_js)
+
+    def test_language_registry_and_rtl_helpers(self):
+        from .languages import detect_language_from_header, is_rtl, normalize_language
+
+        self.assertEqual(normalize_language("uk-UA"), "uk")
+        self.assertEqual(normalize_language("en_US"), "en")
+        self.assertEqual(normalize_language("pt-BR"), "pt")
+        self.assertEqual(normalize_language("iw"), "he")
+        self.assertIsNone(normalize_language("xx-unknown"))
+        self.assertTrue(is_rtl("ar"))
+        self.assertTrue(is_rtl("he"))
+        self.assertTrue(is_rtl("fa"))
+        self.assertTrue(is_rtl("ur"))
+        self.assertFalse(is_rtl("uk"))
+        self.assertFalse(is_rtl("en"))
+        self.assertEqual(detect_language_from_header("fr-CA,fr;q=0.9,en;q=0.8"), "fr")
+        self.assertEqual(detect_language_from_header("", fallback="uk"), "uk")

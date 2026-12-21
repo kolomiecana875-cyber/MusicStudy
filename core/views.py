@@ -3,7 +3,9 @@ import logging
 import mimetypes
 import random
 import re
+from datetime import date, datetime, time
 from json import JSONDecodeError
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as UrlRequest, urlopen
 
@@ -20,8 +22,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.db.models import Count, Q
+from django.utils import timezone
 
-from .forms import RegistrationForm
+from .forms import AccountProfileForm, RegistrationForm
+from .languages import (
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    detect_language_from_header,
+    is_rtl,
+    normalize_language,
+)
 from .models import (
     AlbumTrack,
     MysteryPack,
@@ -29,11 +39,14 @@ from .models import (
     Pack,
     PackPhoto,
     Reward,
+    TaskCompletion,
     UserPhoto,
     UserProgress,
     UserReward,
+    UserSettings,
     UserTask,
 )
+from .themes import ACCENT_PATTERN, DEFAULT_THEME, THEMES, THEME_CODES
 from .validators import validate_profile_image
 
 
@@ -48,13 +61,21 @@ def register_view(request):
         user = form.save()
         login(request, user)
         return redirect("home")
-    return render(request, "registration/register.html", {"form": form})
+    return render(request, "registration/register.html", {
+        "form": form,
+        "ui_available_languages": _available_locales(),
+    })
 
 
 class SkillUpLoginView(LoginView):
     template_name = "registration/login.html"
     authentication_form = AuthenticationForm
     redirect_authenticated_user = True
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["ui_available_languages"] = _available_locales()
+        return context
 
 
 @require_POST
@@ -63,9 +84,223 @@ def logout_view(request):
     return redirect("login")
 
 
+def _available_locales():
+    locale_dir = Path(settings.BASE_DIR) / "static" / "core" / "i18n"
+    try:
+        found = {path.stem for path in locale_dir.glob("*.json")}
+    except OSError:
+        found = set()
+    return sorted(found | {"en", "uk"})
+
+
+def _safe_accent(value):
+    if isinstance(value, str) and re.fullmatch(ACCENT_PATTERN, value.strip()):
+        return value.strip().lower()
+    return ""
+
+
 @login_required
 def home(request):
-    return render(request, "core/home.html")
+    preferences, _ = UserSettings.objects.get_or_create(user=request.user)
+    theme = preferences.theme if preferences.theme in THEME_CODES else DEFAULT_THEME
+    accent = _safe_accent(preferences.accent_color)
+    saved_language = normalize_language(preferences.language)
+    if saved_language:
+        language = saved_language
+    else:
+        language = detect_language_from_header(
+            request.META.get("HTTP_ACCEPT_LANGUAGE", ""),
+            fallback="uk",
+        )
+    context = {
+        "ui_theme": theme,
+        "ui_accent": accent,
+        "ui_language": language,
+        "ui_dir": "rtl" if is_rtl(language) else "ltr",
+        "ui_themes": THEMES,
+        "ui_languages": LANGUAGES,
+        "ui_available_languages": _available_locales(),
+        "ui_preferences": {
+            "theme": theme,
+            "accent_color": accent,
+            "language": saved_language or "",
+            "appearance": preferences.appearance,
+        },
+    }
+    return render(request, "core/home.html", context)
+
+
+def _user_settings_payload(user, preferences):
+    return {
+        "profile": {
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "email": user.email,
+        },
+        "preferences": {
+            "interests": preferences.interests,
+            "weekly_summary": preferences.weekly_summary,
+            "study_reminders": preferences.study_reminders,
+            "appearance": preferences.appearance,
+            "theme": preferences.theme if preferences.theme in THEME_CODES else DEFAULT_THEME,
+            "accent_color": _safe_accent(preferences.accent_color),
+            "language": normalize_language(preferences.language) or "",
+        },
+    }
+
+
+def _apply_optional_ui_preferences(payload, preferences):
+    """Validate and apply theme/accent/language fields when provided.
+
+    Returns an error JSON response on invalid input, otherwise ``None``.
+    """
+    if "theme" in payload:
+        theme = payload.get("theme")
+        if not isinstance(theme, str) or theme not in THEME_CODES:
+            return JsonResponse({"error": "Обери доступну тему оформлення."}, status=400)
+        preferences.theme = theme
+
+    if "accent_color" in payload:
+        accent = payload.get("accent_color")
+        if accent is None:
+            accent = ""
+        if not isinstance(accent, str):
+            return JsonResponse({"error": "Обери коректний акцентний колір."}, status=400)
+        accent = accent.strip()
+        if accent and not re.fullmatch(ACCENT_PATTERN, accent):
+            return JsonResponse({"error": "Акцентний колір має бути у форматі #RRGGBB."}, status=400)
+        preferences.accent_color = accent.lower()
+
+    if "language" in payload:
+        language = payload.get("language")
+        if language is None:
+            language = ""
+        if not isinstance(language, str):
+            return JsonResponse({"error": "Обери доступну мову."}, status=400)
+        language = language.strip()
+        if language:
+            normalized = normalize_language(language)
+            if not normalized:
+                return JsonResponse({"error": "Обери доступну мову."}, status=400)
+            preferences.language = normalized
+        else:
+            preferences.language = ""
+
+    return None
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def user_settings(request):
+    if request.method == "GET":
+        preferences, _ = UserSettings.objects.get_or_create(user=request.user)
+        return JsonResponse(_user_settings_payload(request.user, preferences))
+
+    payload, error = _json_body(request)
+    if error:
+        return error
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Некоректні дані налаштувань."}, status=400)
+
+    profile_form = AccountProfileForm(payload, instance=request.user)
+    if not profile_form.is_valid():
+        return JsonResponse({
+            "error": "Перевір ім’я, прізвище та електронну пошту.",
+            "fields": profile_form.errors.get_json_data(),
+        }, status=400)
+
+    interests = payload.get("interests")
+    if not isinstance(interests, list) or len(interests) > 30:
+        return JsonResponse({"error": "Вкажи не більше 30 інтересів."}, status=400)
+    normalized_interests = []
+    seen_interests = set()
+    for interest in interests:
+        if not isinstance(interest, str) or not interest.strip() or len(interest.strip()) > 60:
+            return JsonResponse({"error": "Кожен інтерес має містити від 1 до 60 символів."}, status=400)
+        interest = interest.strip()
+        if interest.casefold() not in seen_interests:
+            normalized_interests.append(interest)
+            seen_interests.add(interest.casefold())
+
+    weekly_summary = payload.get("weekly_summary")
+    study_reminders = payload.get("study_reminders")
+    if type(weekly_summary) is not bool or type(study_reminders) is not bool:
+        return JsonResponse({"error": "Перевір налаштування сповіщень."}, status=400)
+
+    appearance = payload.get("appearance")
+    if not isinstance(appearance, str) or appearance not in dict(UserSettings.APPEARANCE_CHOICES):
+        return JsonResponse({"error": "Обери доступний стиль оформлення."}, status=400)
+
+    stored_preferences, _ = UserSettings.objects.get_or_create(user=request.user)
+    pending_preferences = UserSettings(
+        user=request.user,
+        theme=stored_preferences.theme,
+        accent_color=stored_preferences.accent_color,
+        language=stored_preferences.language,
+    )
+    preferences_error = _apply_optional_ui_preferences(payload, pending_preferences)
+    if preferences_error:
+        return preferences_error
+
+    with transaction.atomic():
+        user = profile_form.save()
+        preferences, _ = UserSettings.objects.select_for_update().get_or_create(user=user)
+        preferences.interests = normalized_interests
+        preferences.weekly_summary = weekly_summary
+        preferences.study_reminders = study_reminders
+        preferences.appearance = appearance
+        preferences.theme = pending_preferences.theme if pending_preferences.theme in THEME_CODES else DEFAULT_THEME
+        preferences.accent_color = pending_preferences.accent_color
+        preferences.language = pending_preferences.language
+        preferences.save()
+    return JsonResponse(_user_settings_payload(user, preferences))
+
+
+@login_required
+@require_POST
+def user_preferences(request):
+    """Lightweight endpoint for instant theme / accent / language persistence."""
+    payload, error = _json_body(request)
+    if error:
+        return error
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Некоректні дані налаштувань."}, status=400)
+    if not any(key in payload for key in ("theme", "accent_color", "language", "appearance")):
+        return JsonResponse({"error": "Немає налаштувань для збереження."}, status=400)
+
+    stored = UserSettings.objects.filter(user=request.user).first()
+    pending = UserSettings(
+        user=request.user,
+        appearance=stored.appearance if stored else "violet",
+        theme=stored.theme if stored else DEFAULT_THEME,
+        accent_color=stored.accent_color if stored else "",
+        language=stored.language if stored else "",
+    )
+    if "appearance" in payload:
+        appearance = payload.get("appearance")
+        if not isinstance(appearance, str) or appearance not in dict(UserSettings.APPEARANCE_CHOICES):
+            return JsonResponse({"error": "Обери доступний стиль оформлення."}, status=400)
+        pending.appearance = appearance
+    preferences_error = _apply_optional_ui_preferences(payload, pending)
+    if preferences_error:
+        return preferences_error
+
+    with transaction.atomic():
+        preferences, _ = UserSettings.objects.select_for_update().get_or_create(user=request.user)
+        preferences.appearance = pending.appearance
+        preferences.theme = pending.theme if pending.theme in THEME_CODES else DEFAULT_THEME
+        preferences.accent_color = pending.accent_color
+        preferences.language = pending.language
+        preferences.save()
+
+    return JsonResponse({
+        "preferences": {
+            "appearance": preferences.appearance,
+            "theme": preferences.theme if preferences.theme in THEME_CODES else DEFAULT_THEME,
+            "accent_color": _safe_accent(preferences.accent_color),
+            "language": normalize_language(preferences.language) or "",
+        }
+    })
 
 
 @login_required
@@ -271,15 +506,32 @@ def profile_photo_image(request):
     return response
 
 
+LEVEL_XP_STEP = 500
+VALID_TASK_PRIORITIES = {choice for choice, _ in UserTask.PRIORITY_CHOICES}
+
+
+def _level_for_xp(xp):
+    return xp // LEVEL_XP_STEP + 1
+
+
+def _task_payload(task):
+    return {
+        "id": task.pk,
+        "name": task.name,
+        "xp": task.xp,
+        "done": task.is_done,
+        "priority": task.priority,
+        "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+    }
+
+
 def _progress_payload(progress):
     tasks = UserTask.objects.filter(user=progress.user)
     return {
         "xp": progress.xp,
+        "level": _level_for_xp(progress.xp),
         "initialized": progress.initialized,
-        "tasks": [
-            {"id": task.pk, "name": task.name, "xp": task.xp, "done": task.is_done}
-            for task in tasks
-        ],
+        "tasks": [_task_payload(task) for task in tasks],
     }
 
 
@@ -335,20 +587,33 @@ def initialize_user_progress(request):
             or not isinstance(task.get("done"), bool)
         ):
             return JsonResponse({"error": "Одне або кілька завдань мають некоректні дані."}, status=400)
+        if task.get("priority", UserTask.PRIORITY_MEDIUM) not in VALID_TASK_PRIORITIES:
+            return JsonResponse({"error": "Некоректний пріоритет завдання."}, status=400)
 
     with transaction.atomic():
         progress, _ = UserProgress.objects.get_or_create(user=request.user)
         progress = UserProgress.objects.select_for_update().get(pk=progress.pk)
         if not progress.initialized:
-            UserTask.objects.bulk_create([
-                UserTask(
+            initialized_at = timezone.now()
+            for task in tasks:
+                priority = task.get("priority", UserTask.PRIORITY_MEDIUM)
+                created_task = UserTask.objects.create(
                     user=request.user,
                     name=task["name"].strip(),
                     xp=task["xp"],
+                    priority=priority,
                     is_done=task["done"],
+                    completed_at=initialized_at if task["done"] else None,
                 )
-                for task in tasks
-            ])
+                if task["done"]:
+                    TaskCompletion.objects.create(
+                        user=request.user,
+                        task=created_task,
+                        task_name=created_task.name,
+                        xp=created_task.xp,
+                        priority=priority,
+                        completed_at=initialized_at,
+                    )
             progress.xp = xp
             progress.initialized = True
             progress.save(update_fields=["xp", "initialized", "updated_at"])
@@ -363,18 +628,43 @@ def create_user_task(request):
         return error
     name = payload.get("name")
     xp = payload.get("xp")
+    priority = payload.get("priority", UserTask.PRIORITY_MEDIUM)
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 60:
         return JsonResponse({"error": "Назва завдання має містити від 1 до 60 символів."}, status=400)
     if type(xp) is not int or xp not in (50, 100, 150):
         return JsonResponse({"error": "Нагорода за завдання має бути 50, 100 або 150 XP."}, status=400)
+    if priority not in VALID_TASK_PRIORITIES:
+        return JsonResponse({"error": "Некоректний пріоритет завдання."}, status=400)
     progress, _ = UserProgress.objects.get_or_create(user=request.user)
     if not progress.initialized:
         return JsonResponse({"error": "Спочатку завантаж свій прогрес."}, status=409)
-    task = UserTask.objects.create(user=request.user, name=name.strip(), xp=xp)
+    task = UserTask.objects.create(
+        user=request.user,
+        name=name.strip(),
+        xp=xp,
+        priority=priority,
+    )
     return JsonResponse({
-        "task": {"id": task.pk, "name": task.name, "xp": task.xp, "done": task.is_done},
+        "task": _task_payload(task),
         "xp": progress.xp,
     }, status=201)
+
+
+@login_required
+@require_POST
+def update_user_task_priority(request, task_id):
+    payload, error = _json_body(request)
+    if error:
+        return error
+    priority = payload.get("priority")
+    if priority not in VALID_TASK_PRIORITIES:
+        return JsonResponse({"error": "Некоректний пріоритет завдання."}, status=400)
+    task = get_object_or_404(UserTask, pk=task_id, user=request.user)
+    if task.priority != priority:
+        task.priority = priority
+        task.save(update_fields=["priority"])
+    progress, _ = UserProgress.objects.get_or_create(user=request.user)
+    return JsonResponse(_progress_payload(progress))
 
 
 @login_required
@@ -390,14 +680,108 @@ def toggle_user_task(request, task_id):
         progress = UserProgress.objects.select_for_update().get(pk=progress.pk)
         if not progress.initialized:
             return JsonResponse({"error": "Спочатку завантаж свій прогрес."}, status=409)
-        task.is_done = not task.is_done
+        level_before = _level_for_xp(progress.xp)
         if task.is_done:
-            progress.xp += task.xp
-        else:
+            task.is_done = False
+            task.completed_at = None
             progress.xp = max(0, progress.xp - task.xp)
-        task.save(update_fields=["is_done"])
+            completion = task.completions.order_by("-completed_at", "-pk").first()
+            if completion:
+                completion.delete()
+        else:
+            completed_at = timezone.now()
+            task.is_done = True
+            task.completed_at = completed_at
+            progress.xp += task.xp
+            TaskCompletion.objects.create(
+                user=request.user,
+                task=task,
+                task_name=task.name,
+                xp=task.xp,
+                priority=task.priority,
+                completed_at=completed_at,
+            )
+        task.save(update_fields=["is_done", "completed_at"])
         progress.save(update_fields=["xp", "updated_at"])
-    return JsonResponse(_progress_payload(progress))
+        level_after = _level_for_xp(progress.xp)
+    payload = _progress_payload(progress)
+    payload["level_up"] = (
+        {
+            "from": level_before,
+            "to": level_after,
+            "gained": level_after - level_before,
+        }
+        if level_after > level_before
+        else None
+    )
+    return JsonResponse(payload)
+
+
+@login_required
+@require_GET
+def task_calendar(request):
+    today = timezone.localdate()
+    year_param = request.GET.get("year")
+    month_param = request.GET.get("month")
+    if year_param is None and month_param is None:
+        year, month = today.year, today.month
+    else:
+        try:
+            year = int(year_param)
+            month = int(month_param)
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Некоректний місяць або рік."}, status=400)
+        if not (2000 <= year <= 2100 and 1 <= month <= 12):
+            return JsonResponse({"error": "Некоректний місяць або рік."}, status=400)
+
+    month_start_date = date(year, month, 1)
+    next_month_date = (
+        date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    )
+    current_tz = timezone.get_current_timezone()
+    month_start = timezone.make_aware(datetime.combine(month_start_date, time.min), current_tz)
+    month_end = timezone.make_aware(datetime.combine(next_month_date, time.min), current_tz)
+    completions = TaskCompletion.objects.filter(
+        user=request.user,
+        completed_at__gte=month_start,
+        completed_at__lt=month_end,
+    ).order_by("completed_at", "pk")
+
+    days_by_date = {}
+    total_count = 0
+    total_xp = 0
+    for completion in completions:
+        local_completed_at = timezone.localtime(completion.completed_at)
+        date_key = local_completed_at.date().isoformat()
+        bucket = days_by_date.setdefault(
+            date_key,
+            {"date": date_key, "count": 0, "xp": 0, "tasks": []},
+        )
+        bucket["count"] += 1
+        bucket["xp"] += completion.xp
+        bucket["tasks"].append({
+            "id": completion.pk,
+            "name": completion.task_name,
+            "xp": completion.xp,
+            "priority": completion.priority,
+            "completed_at": local_completed_at.isoformat(),
+        })
+        total_count += 1
+        total_xp += completion.xp
+
+    days = [days_by_date[key] for key in sorted(days_by_date)]
+    return JsonResponse({
+        "year": year,
+        "month": month,
+        "today": today.isoformat(),
+        "days": days,
+        "stats": {
+            "completed_count": total_count,
+            "active_days": len(days),
+            "xp_earned": total_xp,
+            "best_day_count": max((day["count"] for day in days), default=0),
+        },
+    })
 
 
 @login_required
