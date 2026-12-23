@@ -5367,46 +5367,22 @@ html[data-theme="light"] .icon-button {
   color: var(--text-secondary);
 }
 
-/* === MusicStudy sidebar logo: always visible across all themes === */
+/* MusicStudy sidebar logo */
 .sidebar .brand {
-  display: block;
-  width: 100%;
-  margin: 0 0 24px;
-  padding: 0;
-  background: none;
-  -webkit-text-fill-color: initial;
-  filter: none;
+  flex-shrink: 0;
+  margin: 0 0 20px;
 }
-.sidebar .brand::before { display: none; }
-.sidebar .brand .logo,
-.sidebar .logo {
-  display: block;
+.sidebar .brand .logo {
   width: 100%;
-  max-width: 160px;
+  max-width: 164px;
   height: auto;
   margin: 0 auto;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / 32%))
+    drop-shadow(0 0 8px color-mix(in srgb, var(--tone-400) 65%, transparent));
 }
-/* Dark themes: subtle light backing + bright outer glow so the black logo is crisp */
-html[data-theme="midnight"] .sidebar .brand,
-html[data-theme="pure-black"] .sidebar .brand,
-html[data-theme="dark-blue"] .sidebar .brand,
-html[data-theme="ocean"] .sidebar .brand,
-html[data-theme="rose"] .sidebar .brand,
-html[data-theme="emerald"] .sidebar .brand,
-html[data-theme="sunset"] .sidebar .brand,
-html[data-theme="cherry"] .sidebar .brand {
-  border-radius: 14px;
-  padding: 6px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 70%, transparent);
-}
-html[data-theme="midnight"] .sidebar .brand .logo,
-html[data-theme="pure-black"] .sidebar .brand .logo,
-html[data-theme="dark-blue"] .sidebar .brand .logo,
-html[data-theme="ocean"] .sidebar .brand .logo,
-html[data-theme="rose"] .sidebar .brand .logo,
-html[data-theme="emerald"] .sidebar .brand .logo,
-html[data-theme="sunset"] .sidebar .brand .logo,
-html[data-theme="cherry"] .sidebar .brand .logo {
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+html[data-theme="lavender"] .sidebar .brand .logo,
+html[data-theme="light"] .sidebar .brand .logo {
+  filter: brightness(0)
+    drop-shadow(0 0 2px rgb(255 255 255 / 90%))
+    drop-shadow(0 1px 6px color-mix(in srgb, var(--tone-500) 40%, transparent));
 }
