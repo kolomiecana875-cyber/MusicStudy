@@ -1612,15 +1612,15 @@ class InterfacePreferencesTests(TestCase):
         self.assertContains(response, 'id="restorePreviousLanguage"', html=False)
         self.assertContains(response, 'id="skillup-themes"', html=False)
         self.assertContains(response, 'id="skillup-languages"', html=False)
-        self.assertContains(response, "styles.css?v=tasks-calendar-levelup-2&rev=themes-i18n-1", html=False)
-        self.assertContains(response, "app.js?v=tasks-calendar-levelup-2&rev=themes-i18n-1", html=False)
+        self.assertContains(response, "styles.css?v=tasks-calendar-levelup-2&rev=themes-i18n-2", html=False)
+        self.assertContains(response, "app.js?v=tasks-calendar-levelup-2&rev=themes-i18n-2", html=False)
 
     def test_auth_pages_have_theme_and_i18n_hooks(self):
         login = self.client.get(reverse("login"))
         self.assertEqual(login.status_code, 200)
         self.assertContains(login, 'data-theme="midnight"', html=False)
         self.assertContains(login, 'data-i18n="auth.login_title"', html=False)
-        self.assertContains(login, "auth.js?v=themes-i18n-1", html=False)
+        self.assertContains(login, "auth.js?v=themes-i18n-2", html=False)
         self.assertContains(login, "Увійти")
 
         register = self.client.get(reverse("register"))
@@ -1628,7 +1628,7 @@ class InterfacePreferencesTests(TestCase):
         self.assertContains(register, 'data-i18n="auth.register_title"', html=False)
         self.assertContains(register, 'data-i18n="auth.password_help"', html=False)
         self.assertContains(register, 'data-i18n="auth.password_confirm"', html=False)
-        self.assertContains(register, "auth.js?v=themes-i18n-1", html=False)
+        self.assertContains(register, "auth.js?v=themes-i18n-2", html=False)
 
     def test_theme_and_i18n_assets_cover_required_features(self):
         base = Path(__file__).resolve().parent.parent
@@ -1717,3 +1717,66 @@ class InterfacePreferencesTests(TestCase):
         self.assertFalse(is_rtl("en"))
         self.assertEqual(detect_language_from_header("fr-CA,fr;q=0.9,en;q=0.8"), "fr")
         self.assertEqual(detect_language_from_header("", fallback="uk"), "uk")
+
+
+class RegistrationTests(TestCase):
+    def test_registration_creates_user_with_email_and_logs_in(self):
+        response = self.client.post(reverse("register"), {
+            "username": "reg-success",
+            "email": "reg-success@example.com",
+            "password1": "Str0ngPass!123",
+            "password2": "Str0ngPass!123",
+        })
+        self.assertEqual(response.status_code, 302)
+        from django.contrib.auth.models import User
+        user = User.objects.get(username="reg-success")
+        self.assertEqual(user.email, "reg-success@example.com")
+        # The client should now be logged in.
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_registration_rejects_duplicate_email(self):
+        from django.contrib.auth.models import User
+        User.objects.create_user("dup-email", password="Test-pass-1", email="dup@example.com")
+        response = self.client.post(reverse("register"), {
+            "username": "dup-email-2",
+            "email": "dup@example.com",
+            "password1": "Str0ngPass!123",
+            "password2": "Str0ngPass!123",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "A user with this email already exists.")
+        self.assertFalse(User.objects.filter(username="dup-email-2").exists())
+
+    def test_registration_rejects_duplicate_username(self):
+        from django.contrib.auth.models import User
+        User.objects.create_user("dup-user", password="Test-pass-1")
+        response = self.client.post(reverse("register"), {
+            "username": "dup-user",
+            "email": "other@example.com",
+            "password1": "Str0ngPass!123",
+            "password2": "Str0ngPass!123",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="id_username_error"', response.content.decode())
+        self.assertFalse(User.objects.filter(email="other@example.com").exists())
+
+    def test_registration_requires_email(self):
+        response = self.client.post(reverse("register"), {
+            "username": "no-email",
+            "password1": "Str0ngPass!123",
+            "password2": "Str0ngPass!123",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="id_email_error"', response.content.decode())
+
+    def test_registration_keeps_password_values_when_validation_fails(self):
+        response = self.client.post(reverse("register"), {
+            "username": "pass-keep",
+            "email": "pass@example.com",
+            "password1": "Secret123",
+            "password2": "Secret124",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="password1" value="Secret123"')
+        self.assertContains(response, 'name="password2" value="Secret124"')

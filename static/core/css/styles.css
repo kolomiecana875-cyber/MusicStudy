@@ -75,6 +75,14 @@ button { cursor: pointer; }
   border-right: 1px solid var(--line);
   background: linear-gradient(160deg, rgba(0, 0, 0, 0.24), transparent 65%);
 }
+.sidebar .logo {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  height: auto;
+  margin: 0 auto 24px;
+  filter: contrast(1.0) drop-shadow(0 0 6px rgba(255, 255, 255, 0.3));
+}
 .brand {
   margin: 0 0 28px;
   padding: 0;
@@ -1908,8 +1916,28 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.8); }
 .auth-brand img {
   display: block;
   width: 100%;
+  max-height: 55px;
   height: auto;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--tone-500) 20%, transparent));
+  /* Light theme: subtle shadow for depth */
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+/* Light theme: keep logo visible with dark shadow */
+html[data-theme="light"] .auth-brand img {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+
+/* Dark themes: bright shadow so logo stands out */
+html[data-theme="midnight"] .auth-brand img,
+html[data-theme="pure-black"] .auth-brand img,
+html[data-theme="dark-blue"] .auth-brand img,
+html[data-theme="ocean"] .auth-brand img,
+html[data-theme="rose"] .auth-brand img,
+html[data-theme="lavender"] .auth-brand img,
+html[data-theme="emerald"] .auth-brand img,
+html[data-theme="sunset"] .auth-brand img,
+html[data-theme="cherry"] .auth-brand img {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
 }
 
 .diary-tools-grid {
@@ -4802,9 +4830,11 @@ html[data-theme="light"] .result-cover span,
 html[data-theme="lavender"] .result-cover span {
   color: #ffffff;
 }
-html[data-theme="light"] .brand img,
 html[data-theme="lavender"] .brand img {
   filter: brightness(.42) saturate(1.25);
+}
+html[data-theme="light"] .brand img {
+  filter: none;
 }
 html[data-theme="light"] dialog,
 html[data-theme="lavender"] dialog {
@@ -5320,4 +5350,63 @@ html[data-theme="lavender"] .auth-card {
   .accent-picker-row { align-items: stretch; }
   .settings-reset-theme { width: 100%; }
   .language-previous { width: 100%; }
+}
+
+/* Light theme: keep secondary buttons readable on light surfaces. */
+html[data-theme="light"] .outline-button,
+html[data-theme="light"] .icon-button {
+  color: var(--text-secondary) !important;
+  background: var(--surface-control) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .outline-button:hover,
+html[data-theme="light"] .icon-button:hover {
+  color: var(--text-primary) !important;
+}
+html[data-theme="light"] .icon-button {
+  color: var(--text-secondary);
+}
+
+/* === MusicStudy sidebar logo: always visible across all themes === */
+.sidebar .brand {
+  display: block;
+  width: 100%;
+  margin: 0 0 24px;
+  padding: 0;
+  background: none;
+  -webkit-text-fill-color: initial;
+  filter: none;
+}
+.sidebar .brand::before { display: none; }
+.sidebar .brand .logo,
+.sidebar .logo {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+/* Dark themes: subtle light backing + bright outer glow so the black logo is crisp */
+html[data-theme="midnight"] .sidebar .brand,
+html[data-theme="pure-black"] .sidebar .brand,
+html[data-theme="dark-blue"] .sidebar .brand,
+html[data-theme="ocean"] .sidebar .brand,
+html[data-theme="rose"] .sidebar .brand,
+html[data-theme="emerald"] .sidebar .brand,
+html[data-theme="sunset"] .sidebar .brand,
+html[data-theme="cherry"] .sidebar .brand {
+  border-radius: 14px;
+  padding: 6px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 70%, transparent);
+}
+html[data-theme="midnight"] .sidebar .brand .logo,
+html[data-theme="pure-black"] .sidebar .brand .logo,
+html[data-theme="dark-blue"] .sidebar .brand .logo,
+html[data-theme="ocean"] .sidebar .brand .logo,
+html[data-theme="rose"] .sidebar .brand .logo,
+html[data-theme="emerald"] .sidebar .brand .logo,
+html[data-theme="sunset"] .sidebar .brand .logo,
+html[data-theme="cherry"] .sidebar .brand .logo {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
 }

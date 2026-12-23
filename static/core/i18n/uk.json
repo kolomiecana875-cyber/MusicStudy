@@ -348,5 +348,6 @@
   "photo.error_delete": "Не вдалося видалити фото: {error}",
   "shop.progress_label": "{collected}/{total} зібрано",
   "packs.expand_hint": "Натисни, щоб показати повну назву",
-  "auth.password_confirm_help": "Введи той самий пароль ще раз для підтвердження."
+  "auth.password_confirm_help": "Введи той самий пароль ще раз для підтвердження.",
+  "auth.email": "Електронна пошта"
 }

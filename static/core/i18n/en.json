@@ -342,5 +342,6 @@
   "errors.invalid_preferences": "Invalid preference value.",
   "shop.progress_label": "{collected}/{total} collected",
   "packs.expand_hint": "Click to show full title",
-  "auth.password_confirm_help": "Enter the same password as before, for verification."
+  "auth.password_confirm_help": "Enter the same password as before, for verification.",
+  "auth.email": "Email address"
 }

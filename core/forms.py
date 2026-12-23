@@ -3,6 +3,7 @@ import json
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 
 from .models import MysteryPack, Pack
 from .validators import validate_profile_image
@@ -127,7 +128,23 @@ class MysteryPackAdminForm(forms.ModelForm):
 class RegistrationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("username",)
+        fields = ("username", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Keep typed password values visible when validation fails.
+        if "password1" in self.fields:
+            self.fields["password1"].widget.render_value = True
+        if "password2" in self.fields:
+            self.fields["password2"].widget.render_value = True
+        if "email" in self.fields:
+            self.fields["email"].required = True
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email")
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("A user with this email already exists.")
+        return email
 
 
 class AccountProfileForm(forms.ModelForm):

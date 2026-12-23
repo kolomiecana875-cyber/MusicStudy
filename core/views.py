@@ -118,7 +118,7 @@ def home(request):
         "ui_language": language,
         "ui_dir": "rtl" if is_rtl(language) else "ltr",
         "ui_themes": THEMES,
-        "ui_languages": LANGUAGES,
+        "ui_languages": [lang for lang in LANGUAGES if lang["code"] in _available_locales()],
         "ui_available_languages": _available_locales(),
         "ui_preferences": {
             "theme": theme,

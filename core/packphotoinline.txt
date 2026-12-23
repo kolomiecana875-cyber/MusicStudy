@@ -1,0 +1,41 @@
+class PackPhotoInline(admin.TabularInline):
+    model = PackPhoto
+    extra = 1
+    can_delete = False
+    fields = ("image", "caption", "image_preview", "track_count", "manage_tracks_link", "delete_photo_button")
+    readonly_fields = ("image_preview", "track_count", "manage_tracks_link", "delete_photo_button")
+
+    @admin.display(description="Превʼю")
+    def image_preview(self, obj):
+        if not obj.pk or not obj.image:
+            return "—"
+        return format_html(
+            '<img src="{}" width="64" height="64" style="object-fit:cover;border-radius:6px">',
+            obj.image.url,
+        )
+
+    @admin.display(description="Дії")
+    def delete_photo_button(self, obj):
+        if not obj.pk:
+            return "—"
+        return format_html(
+            '<a class="pack-photo-delete-link" href="{}">Видалити фото</a>',
+            reverse(
+                "admin:core_pack_delete_photo",
+                kwargs={"pack_id": obj.pack_id, "photo_id": obj.pk},
+            ),
+        )
+
+    @admin.display(description="Треки")
+    def track_count(self, obj):
+        return obj.tracks.count() if obj.pk else 0
+
+    @admin.display(description="Музика")
+    def manage_tracks_link(self, obj):
+        if not obj.pk:
+            return format_html(
+                '<span class="pack-photo-track-hint">Спочатку збережіть пластинку</span>'
+            )
+        return format_html(
+            '<a class="pack-photo-track-link" href="{}">Керувати треками →</a>',
+            reverse(

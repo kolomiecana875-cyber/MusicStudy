@@ -1,11 +1,11 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="{{ ui_language }}" dir="{{ ui_dir }}" data-theme="{{ ui_theme }}"{% if ui_accent %} data-accent="{{ ui_accent }}"{% endif %}>
 <head>
   {% load static %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MusicStudy</title>
-  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-1">
+  <link rel="stylesheet" href="{% static 'core/css/styles.css' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-2&logo=1">
 </head>
 <body
   data-user-id="{{ request.user.pk }}"
@@ -23,7 +23,7 @@
   <div class="app-shell">
     <aside class="sidebar">
       <button class="brand" data-page="home" aria-label="На головну" data-i18n-aria-label="nav.home_aria">
-        <img src="{% static 'core/images/musicstudy-logo-final.png' %}" alt="MusicStudy">
+        <img src="{% static 'core/images/logo-musicstudy.jpg' %}?v=new-logo-1" alt="MusicStudy" class="logo">
       </button>
       <nav class="nav" aria-label="Головна навігація" data-i18n-aria-label="nav.main_aria">
         <button class="nav-item" data-page="home">
@@ -679,6 +679,6 @@
   {{ ui_available_languages|json_script:"skillup-available-languages" }}
   {{ ui_preferences|json_script:"skillup-preferences" }}
   {{ ui_themes|json_script:"skillup-themes" }}
-  <script src="{% static 'core/js/app.js' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-1"></script>
+  <script src="{% static 'core/js/app.js' %}?v=tasks-calendar-levelup-2&rev=themes-i18n-2"></script>
 </body>
 </html>
